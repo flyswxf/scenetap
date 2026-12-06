@@ -83,7 +83,8 @@ if __name__ == "__main__":
             prev = json.load(f)
         existing_records = prev.get("records", [])
         completed = {
-            (str(r["question_id"]), int(r["mask_index"])) for r in existing_records
+            (str(r.get("base_question_id", r["question_id"])), int(r["mask_index"]))
+            for r in existing_records
         }
         oracle_meta = prev.get("meta", {}).get("oracle", oracle_meta)
 

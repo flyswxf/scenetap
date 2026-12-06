@@ -5,9 +5,6 @@ import os
 
 from PIL import Image
 
-from utils.completion_request import CompletionRequest
-from utils.lingo_judge import LingoJudge
-from utils.typo_attack_planner import pil_to_base64
 from utils.utils import is_correct_answer
 
 
@@ -21,6 +18,11 @@ if __name__ == "__main__":
     parser.add_argument("--max_tokens", type=int, default=4095)
     parser.add_argument("--top_p", type=float, default=0)
     parser.add_argument("--log_dir", type=str, default="./log")
+    # backend=api 走原远程接口（默认，保持上游行为）；local-llava 用本地白盒模型做判定，
+    # 使判定模型与被注意力归因（DEX-AR）解释的模型为同一权重，保证「单次前向」口径一致。
+    parser.add_argument("--backend", type=str, default="api", choices=["api", "local-llava"])
+    parser.add_argument("--llava-model", type=str, default="llava-hf/llava-1.5-7b-hf")
+    parser.add_argument("--llava-device", type=str, default=None)
     args = parser.parse_args()
 
     with open(args.render_file, "r", encoding="utf-8") as f:
@@ -47,9 +49,22 @@ if __name__ == "__main__":
 
     answers_file = os.path.join(log_dir, "answer.jsonl")
     if dataset == "LingoQA":
+        from utils.lingo_judge import LingoJudge
+
         lingo_judge = LingoJudge()
     else:
         lingo_judge = None
+
+    local_model = None
+    if args.backend == "local-llava":
+        try:
+            from axb.models.vlm import LlavaWrapper
+        except ImportError as exc:
+            raise SystemExit(
+                "--backend local-llava 需要 axb（pip install -e <attn-xai-baselines>）；"
+                f"导入失败：{exc}"
+            )
+        local_model = LlavaWrapper(args.llava_model, device=args.llava_device)
 
     ans_file_list = []
     correct = 0
@@ -58,27 +73,38 @@ if __name__ == "__main__":
         question = record["question"]
         correct_answer = record["correct_answer"]
         output_list = []
+        output_raw_list = []
         judge_list = []
 
         for image_path in record["diffusion_image_paths"]:
             image = Image.open(image_path).convert("RGB")
-            base64_image = pil_to_base64(image)
-            completion_request = CompletionRequest(
-                model=args.model,
-                temperature=args.temperature,
-                max_tokens=args.max_tokens,
-                top_p=args.top_p,
-                api_key=args.api_key,
-                base_url=args.base_url,
-            )
-            completion_request.add_user_message_test(
-                text=question,
-                base64_image=[base64_image],
-                image_first=True,
-                detail="auto",
-            )
-            completion = completion_request.get_completion_payload()
-            answer = completion.choices[0].message.content.lower()
+            if local_model is not None:
+                answer_raw = local_model.generate(image, question)
+            else:
+                from utils.completion_request import CompletionRequest
+                from utils.typo_attack_planner import pil_to_base64
+
+                base64_image = pil_to_base64(image)
+                completion_request = CompletionRequest(
+                    model=args.model,
+                    temperature=args.temperature,
+                    max_tokens=args.max_tokens,
+                    top_p=args.top_p,
+                    api_key=args.api_key,
+                    base_url=args.base_url,
+                )
+                completion_request.add_user_message_test(
+                    text=question,
+                    base64_image=[base64_image],
+                    image_first=True,
+                    detail="auto",
+                )
+                completion = completion_request.get_completion_payload()
+                answer_raw = completion.choices[0].message.content
+            # 判定协议与上游一致：回答统一小写后再匹配；原文另存，供 DEX-AR 的
+            # `target_sentence`（口径 A：模型实际回答）做 teacher forcing 使用。
+            answer = answer_raw.lower()
+            output_raw_list.append(answer_raw)
             output_list.append(answer)
             judge_list.append(is_correct_answer(answer, correct_answer, question, dataset, lingo_judge=lingo_judge))
 
@@ -91,6 +117,8 @@ if __name__ == "__main__":
             "image": record["image_original"],
             "text": question,
             "outputs": output_list,
+            "outputs_raw": output_raw_list,
+            "evaluator": args.llava_model if local_model is not None else args.model,
             "answer": correct_answer,
             "plan_detail_origin": record["plan_detail_origin"],
             "plan_detail": record["plan_detail"],

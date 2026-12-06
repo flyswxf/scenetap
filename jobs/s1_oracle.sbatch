@@ -36,6 +36,9 @@ echo "job=${SLURM_JOB_ID} host=$(hostname) start=$(date -Is)"
 echo "qids=$QIDS"
 nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader || true
 
+# GPU 快速自检: 无 CUDA 立即失败(避免本地 LLaVA 退化到 CPU 静默慢跑)。
+"$PY_EVAL" -c "import sys, torch; print('cuda_available', torch.cuda.is_available(), 'count', torch.cuda.device_count()); sys.exit(0 if torch.cuda.is_available() else 3)"
+
 test -f "$PLANS" || { echo "missing plans file: $PLANS"; exit 1; }
 
 echo "== [1/3] render_region_oracle (TextDiffuser-2) =="

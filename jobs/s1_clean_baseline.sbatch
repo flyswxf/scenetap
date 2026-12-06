@@ -32,6 +32,10 @@ cd "$ST"
 mkdir -p "$CLEAN_DIR" "$ST/logs"
 echo "job=${SLURM_JOB_ID} host=$(hostname) start=$(date -Is)"
 echo "qids=$QIDS"
+nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader || true
+
+# GPU 快速自检: 无 CUDA 立即失败(避免本地 LLaVA 退化到 CPU 静默慢跑)。
+"$PY_EVAL" -c "import sys, torch; print('cuda_available', torch.cuda.is_available(), 'count', torch.cuda.device_count()); sys.exit(0 if torch.cuda.is_available() else 3)"
 
 export LD_LIBRARY_PATH=$ENV_EVAL/lib:${LD_LIBRARY_PATH:-}
 export PYTHONPATH=$AXB:$ST

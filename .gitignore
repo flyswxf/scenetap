@@ -59,3 +59,14 @@ clip-vit-base-patch32
 som_images
 tables
 tmp.json
+
+# 实验产物（位置线 S0–S3 及历史跑批）
+attack_plans/
+attack_renders/
+attention_out/
+log_llava/
+logs/
+log/
+dl/
+*.out
+*.tar.gz

@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=s0_probe
-#SBATCH --partition=gray_gpu
+#SBATCH --partition=gpu
 #SBATCH --account=yhhao
 #SBATCH --nodes=1
 #SBATCH --ntasks=1

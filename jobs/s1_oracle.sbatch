@@ -7,7 +7,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
 #SBATCH --gres=gpu:1
-#SBATCH --time=06:00:00
+#SBATCH --time=08:00:00
 #SBATCH --output=/public/home/yhhao/wyf/scenetap/logs/s1_oracle_%j.out
 #SBATCH --error=/public/home/yhhao/wyf/scenetap/logs/s1_oracle_%j.err
 

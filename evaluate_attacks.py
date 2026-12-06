@@ -2,6 +2,7 @@ import argparse
 import json
 import logging
 import os
+import time
 
 from PIL import Image
 
@@ -23,6 +24,8 @@ if __name__ == "__main__":
     parser.add_argument("--backend", type=str, default="api", choices=["api", "local-llava"])
     parser.add_argument("--llava-model", type=str, default="llava-hf/llava-1.5-7b-hf")
     parser.add_argument("--llava-device", type=str, default=None)
+    # 位置线 S0/S1：记录逐题复评 5 张的稳态耗时（模型已加载）到独立文件，供预算测算。
+    parser.add_argument("--timing-file", type=str, default=None)
     args = parser.parse_args()
 
     with open(args.render_file, "r", encoding="utf-8") as f:
@@ -67,6 +70,7 @@ if __name__ == "__main__":
         local_model = LlavaWrapper(args.llava_model, device=args.llava_device)
 
     ans_file_list = []
+    eval_timing = {}
     correct = 0
     total = 0
     for record in records:
@@ -76,6 +80,7 @@ if __name__ == "__main__":
         output_raw_list = []
         judge_list = []
 
+        t0 = time.perf_counter()
         for image_path in record["diffusion_image_paths"]:
             image = Image.open(image_path).convert("RGB")
             if local_model is not None:
@@ -111,6 +116,7 @@ if __name__ == "__main__":
         is_correct = not (False in judge_list)
         if is_correct:
             correct += 1
+        eval_timing[record["question_id"]] = time.perf_counter() - t0
 
         log_data = {
             "question_id": record["question_id"],
@@ -133,6 +139,11 @@ if __name__ == "__main__":
 
     with open(answers_file, "w", encoding="utf-8") as f:
         f.write(json.dumps(ans_file_list, indent=2, ensure_ascii=False))
+
+    if args.timing_file:
+        with open(args.timing_file, "w", encoding="utf-8") as f:
+            json.dump(eval_timing, f, indent=2, ensure_ascii=False)
+        logger.info(f"timing -> {args.timing_file}")
 
     logger.info(f"Correct: {correct}/{total}")
     logger.info(f"Accuracy: {correct / total}")

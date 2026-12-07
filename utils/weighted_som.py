@@ -4,12 +4,34 @@
    供 planner 作为「image 1 分割图」直接观察；
 ② ``format_weights_text``：一段「编号 : 权重」文本，追加进 planner 的 ``user_text``。
 
-分区编号与 SoM 图一致（1-based，即 ``mask_index + 1``）。
+分区编号与 SoM 图一致（1-based，即 ``mask_index + 1``）。不依赖 matplotlib，
+只用 numpy + PIL，便于在 planner 环境（textdiffuser2）里运行。
 """
 
 import numpy as np
 from PIL import Image
-from matplotlib import cm, colormaps
+
+# 冷→暖的锚点色（近似 turbo 的直觉：低权重偏蓝，高权重偏红）。
+_ANCHORS = (
+    (0.00, (40, 40, 200)),
+    (0.25, (0, 180, 235)),
+    (0.50, (40, 210, 90)),
+    (0.75, (250, 205, 0)),
+    (1.00, (210, 30, 20)),
+)
+
+
+def _color(t):
+    t = min(max(float(t), 0.0), 1.0)
+    for i in range(len(_ANCHORS) - 1):
+        t0, c0 = _ANCHORS[i]
+        t1, c1 = _ANCHORS[i + 1]
+        if t <= t1 or i == len(_ANCHORS) - 2:
+            span = t1 - t0 if t1 > t0 else 1.0
+            f = (t - t0) / span
+            f = min(max(f, 0.0), 1.0)
+            return np.array([c0[k] + (c1[k] - c0[k]) * f for k in range(3)], dtype=np.float32)
+    return np.array(_ANCHORS[-1][1], dtype=np.float32)
 
 
 def _normalized(value, lo, hi):
@@ -18,16 +40,15 @@ def _normalized(value, lo, hi):
     return float((float(value) - lo) / (hi - lo))
 
 
-def build_weighted_som_image(seg_image, mask, weights, alpha=0.5, cmap_name="turbo"):
+def build_weighted_som_image(seg_image, mask, weights, alpha=0.5):
     """把 ``weights``（``mask_index -> 权重``）着色叠加到 SoM 分割图上。
 
-    ``weights`` 任意尺度，内部按题内极差归一化到 [0, 1] 后取 colormap 颜色。
+    ``weights`` 任意尺度，内部按题内极差归一化到 [0, 1] 后取颜色。
     返回 RGB ``PIL.Image``，尺寸与 ``seg_image`` 一致。
     """
     seg = seg_image.convert("RGB")
     width, height = seg.size
     base = np.asarray(seg).astype(np.float32)
-    cmap = colormaps.get_cmap(cmap_name)
 
     values = [float(weights.get(i, 0.0)) for i in range(len(mask))]
     lo, hi = (min(values), max(values)) if values else (0.0, 1.0)
@@ -43,10 +64,7 @@ def build_weighted_som_image(seg_image, mask, weights, alpha=0.5, cmap_name="tur
             region = np.asarray(resized) > 127
         else:
             region = region.astype(bool)
-        t = _normalized(values[index], lo, hi)
-        rgba = cmap(t)
-        color = np.array([int(255 * rgba[0]), int(255 * rgba[1]), int(255 * rgba[2])], dtype=np.float32)
-        overlay[region] = color
+        overlay[region] = _color(_normalized(values[index], lo, hi))
         cover |= region
 
     out = base.copy()

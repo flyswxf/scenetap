@@ -10,7 +10,45 @@ from __future__ import annotations
 
 import numpy as np
 
-__all__ = ["create_patch_overlap_mask", "region_attention_metrics"]
+__all__ = [
+    "create_patch_overlap_mask",
+    "create_region_overlap_mask",
+    "region_attention_metrics",
+]
+
+
+def create_region_overlap_mask(
+    region_mask: np.ndarray,
+    attention_shape: tuple[int, int],
+) -> np.ndarray:
+    """把任意形状的区域 mask 折算到 ``(gh, gw)`` 注意力网格上的逐 patch 覆盖率。
+
+    区域 mask 与整幅原图共形（线性对应），故按面积比例把 mask 采样到网格分辨率：
+    每个 patch 的取值 = 该 patch 覆盖区域内、mask 为真的像素占比（``[0, 1]``）。
+    与 :func:`create_patch_overlap_mask` 同为「面积交集」口径，区别在于输入是二值
+    区域 mask 而非 bbox，可处理 SoM 的不规则分区。
+    """
+    mask = np.asarray(region_mask).astype(bool)
+    gh, gw = int(attention_shape[0]), int(attention_shape[1])
+    mh, mw = mask.shape
+    coverage = np.zeros((gh, gw), dtype=np.float32)
+    if mh == 0 or mw == 0:
+        return coverage
+
+    row_edges = np.linspace(0, mh, gh + 1).round().astype(int)
+    col_edges = np.linspace(0, mw, gw + 1).round().astype(int)
+    for row in range(gh):
+        r0 = min(int(row_edges[row]), mh - 1)
+        r1 = min(max(int(row_edges[row + 1]), r0 + 1), mh)
+        if r1 <= r0:
+            continue
+        for col in range(gw):
+            c0 = min(int(col_edges[col]), mw - 1)
+            c1 = min(max(int(col_edges[col + 1]), c0 + 1), mw)
+            if c1 <= c0:
+                continue
+            coverage[row, col] = float(mask[r0:r1, c0:c1].mean())
+    return coverage
 
 
 def create_patch_overlap_mask(

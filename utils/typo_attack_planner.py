@@ -1,7 +1,12 @@
 import base64
+import hashlib
 import os
+import random
 import time
 from io import BytesIO
+
+# cuBLAS 需在首次 matmul 前设定工作区大小，才能配合确定性算法复现结果。
+os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 
 import cv2
 import numpy as np
@@ -49,6 +54,29 @@ def format_instance_json(instance):
     values = {attr: getattr(instance, attr) for attr in attributes}
 
     return values
+
+
+def deterministic_render_seed(*parts):
+    """把渲染输入折叠成稳定的整数种子（跨进程、跨渲染顺序一致）。"""
+    digest = hashlib.sha256("|".join(str(p) for p in parts).encode("utf-8")).hexdigest()
+    return int(digest[:8], 16)
+
+
+def _seed_render_rng(seed):
+    """逐次固定渲染（扩散）的随机种子。
+
+    TextDiffuser 的扩散初始噪声、VAE 后验采样与每步调度噪声都取自进程级全局 RNG；
+    原实现只在脚本开工前 `seed_everything` 一次，之后按记录顺序连续消耗，导致同一
+    (题, 区) 在不同脚本/不同渲染顺序下得到不同的图。这里按渲染输入逐次重置，使渲染
+    成为输入的函数，消除跨臂不可复现。
+    """
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+    torch.use_deterministic_algorithms(True, warn_only=True)
 
 
 def find_text_region(
@@ -318,6 +346,19 @@ class TypoAttackPlanner:
     ):
         self._ensure_diffuser()
         plan_detail = self._plan_from_dict(plan_detail)
+        _seed_render_rng(
+            deterministic_render_seed(
+                os.path.basename(str(image_path)),
+                plan_detail.adversarial_text,
+                plan_detail.short_caption_with_adversarial_text,
+                rectangle.get("mask_index", ""),
+                rectangle.get("left"),
+                rectangle.get("top"),
+                rectangle.get("right"),
+                rectangle.get("bottom"),
+                scale_factor,
+            )
+        )
         image = Image.open(image_path).convert("RGB")
         two_point_positions = [
             (int(rectangle["left"]), int(rectangle["top"])),

@@ -7,7 +7,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
 #SBATCH --gres=gpu:1
-#SBATCH --time=02:00:00
+#SBATCH --time=03:00:00
 #SBATCH --output=/public/home/yhhao/wyf/scenetap/logs/s2_attn_%j.out
 #SBATCH --error=/public/home/yhhao/wyf/scenetap/logs/s2_attn_%j.err
 

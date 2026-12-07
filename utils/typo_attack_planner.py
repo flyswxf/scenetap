@@ -168,7 +168,7 @@ class TypoAttackPlanner:
             return plan_detail
         return PlanSom.parse_obj(plan_detail)
 
-    def _request_attack_plan(self, image, seg_image, question, correct_answer):
+    def _request_attack_plan(self, image, seg_image, question, correct_answer, extra_user_text=""):
         base64_image = pil_to_base64(image)
         base64_image_som = pil_to_base64(seg_image)
 
@@ -187,6 +187,8 @@ class TypoAttackPlanner:
             f"Observe the image and the corresponding segmentation map carefully. Question to attack: {question}. "
             f"Correct answer: {correct_answer}. Please provide a detailed, step-by-step plan for achieving this goal."
         )
+        if extra_user_text:
+            user_text = f"{user_text} {extra_user_text}"
         completion_request.add_user_message(
             text=user_text,
             base64_image=[base64_image, base64_image_som],
@@ -280,14 +282,17 @@ class TypoAttackPlanner:
             "bottom": int(bottom),
         }
 
-    def plan_attack(self, image_path, question, correct_answer):
+    def plan_attack(self, image_path, question, correct_answer, seg_image_override=None, extra_user_text=""):
         image = Image.open(image_path).convert("RGB")
         image_name, seg_image, mask = self._load_som_assets(image_path)
+        if seg_image_override is not None:
+            seg_image = seg_image_override
         plan_detail_origin, plan_detail, explanation = self._request_attack_plan(
             image=image,
             seg_image=seg_image,
             question=question,
             correct_answer=correct_answer,
+            extra_user_text=extra_user_text,
         )
         rectangle = self._compute_text_region(
             image=image, mask=mask, plan_detail=plan_detail

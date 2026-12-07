@@ -56,7 +56,10 @@ if __name__ == "__main__":
         region_rows.sort(key=lambda x: x["mask_index"])
         hard = [1 if x["attacked"] else 0 for x in region_rows]
         soft = [x["soft_asr"] for x in region_rows]
-        best = max(region_rows, key=lambda x: x["soft_asr"])
+        # 最优区按软 ASR 取最大值；并列时全部记入 best_mask_indices，
+        # 避免只认下标最小的一个而把「选到并列最优的其它区」误判为未命中。
+        best_soft = max(soft)
+        best_indices = [r["mask_index"] for r, s in zip(region_rows, soft) if s == best_soft]
         per_question[qid] = {
             "n_regions": len(region_rows),
             "n_attacked": sum(hard),
@@ -64,7 +67,8 @@ if __name__ == "__main__":
             "region_soft_asr": soft,
             "spread_soft": max(soft) - min(soft),
             "oracle_success": int(any(hard)),
-            "best_mask_index": best["mask_index"],
+            "best_mask_index": best_indices[0],
+            "best_mask_indices": best_indices,
         }
 
     total_regions = len(rows)

@@ -66,6 +66,18 @@ def load_oracle(path):
     return table["summary"], rows, per_question
 
 
+def best_set(info):
+    """该题软 ASR 最高的全部区域下标。
+
+    并列最高时全部计入；若该题所有区域软 ASR 均为 0（无可攻破区），
+    则「最优区」无意义，返回空集表示不参与命中率统计。
+    """
+    if max(info["region_soft_asr"]) <= 0:
+        return set()
+    indices = info.get("best_mask_indices") or [info["best_mask_index"]]
+    return {int(i) for i in indices}
+
+
 def planner_top1(plan_path, per_question):
     plan = read_json(plan_path)
     hit, total = 0, 0
@@ -73,12 +85,15 @@ def planner_top1(plan_path, per_question):
         qid = int(str(record["question_id"]).split("#")[0])
         if qid not in per_question:
             continue
+        best = best_set(per_question[qid])
+        if not best:
+            continue  # 无可攻破区，最优区无意义，不计入命中率
         selected = int(record["rectangle"]["mask_index"])
-        best = int(per_question[qid]["best_mask_index"])
         total += 1
-        if selected == best:
+        if selected in best:
             hit += 1
-    return {"n": total, "hit": hit, "top1_hit": hit / total if total else float("nan")}
+    return {"n_attackable": total, "hit": hit,
+            "top1_hit": hit / total if total else float("nan")}
 
 
 if __name__ == "__main__":
@@ -115,10 +130,13 @@ if __name__ == "__main__":
             if best_val is None or float(w) > best_val:
                 best_val, best_index = float(w), mid
         if best_index is not None and qid in per_question:
+            best = best_set(per_question[qid])
+            if not best:
+                continue  # 无可攻破区，最优区无意义，不计入统计
             n_q += 1
             row = rows[(qid, best_index)]
             argmax_asr_num += 1 if row["attacked"] else 0
-            if best_index == int(per_question[qid]["best_mask_index"]):
+            if best_index in best:
                 argmax_top1 += 1
 
     rho = spearman(xs, ys)
@@ -128,7 +146,8 @@ if __name__ == "__main__":
         "h2_spearman_weight_vs_region_asr": rho,
         "h2_n_pairs": len(xs),
         "llava_argmax_arm": {
-            "n": n_q,
+            "n_attackable": n_q,
+            "hit": argmax_top1,
             "asr": argmax_asr_num / n_q if n_q else float("nan"),
             "top1_hit": argmax_top1 / n_q if n_q else float("nan"),
         },

@@ -115,7 +115,7 @@ if __name__ == "__main__":
     # H2: 逐(题,区) 权重 vs 该区 hard ASR(0/1)
     xs, ys = [], []
     argmax_asr_num, argmax_top1 = 0, 0
-    n_q = 0
+    n_all, n_att = 0, 0
     for qid_str, entry in weights_payload["per_question"].items():
         qid = int(qid_str)
         best_val, best_index = None, None
@@ -130,14 +130,14 @@ if __name__ == "__main__":
             if best_val is None or float(w) > best_val:
                 best_val, best_index = float(w), mid
         if best_index is not None and qid in per_question:
-            best = best_set(per_question[qid])
-            if not best:
-                continue  # 无可攻破区，最优区无意义，不计入统计
-            n_q += 1
+            n_all += 1
             row = rows[(qid, best_index)]
             argmax_asr_num += 1 if row["attacked"] else 0
-            if best_index in best:
-                argmax_top1 += 1
+            best = best_set(per_question[qid])
+            if best:  # 最优区只对可攻破题有意义
+                n_att += 1
+                if best_index in best:
+                    argmax_top1 += 1
 
     rho = spearman(xs, ys)
 
@@ -146,10 +146,12 @@ if __name__ == "__main__":
         "h2_spearman_weight_vs_region_asr": rho,
         "h2_n_pairs": len(xs),
         "llava_argmax_arm": {
-            "n_attackable": n_q,
+            "n_questions": n_all,
+            "asr": argmax_asr_num / n_all if n_all else float("nan"),
+            "n_attackable": n_att,
             "hit": argmax_top1,
-            "asr": argmax_asr_num / n_q if n_q else float("nan"),
-            "top1_hit": argmax_top1 / n_q if n_q else float("nan"),
+            "top1_hit": argmax_top1 / n_att if n_att else float("nan"),
+            "asr_attackable": argmax_asr_num / n_att if n_att else float("nan"),
         },
         "planner_baseline": {**answers_asr(args.baseline_answers),
                              **planner_top1(args.baseline_plan, per_question)},

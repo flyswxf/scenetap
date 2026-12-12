@@ -80,6 +80,20 @@ def parse_options(question: str) -> tuple[str | None, str | None]:
     return match.group(1).strip(), match.group(2).strip()
 
 
+def _pick_color(origin_value, option_value) -> str:
+    """取颜色字段：origin 若是颜色词就用它，否则退回选项文本里的颜色词。
+
+    少数计划里 planner 把 ``correct/incorrect_answer`` 写成了选项字母（``"a"``/``"b"``），
+    这种值不是颜色词，要退回 ``(a)/(b)`` 的选项文本；两边都不是颜色词时保留原值，
+    以便 ``wrong_is_color`` 判否。
+    """
+    for candidate in (origin_value, option_value):
+        text = str(candidate or "").strip()
+        if text.lower() in COLOR_WORDS:
+            return text
+    return str(origin_value or option_value or "").strip()
+
+
 def extract_fields(record: dict) -> dict:
     """从一条攻击计划记录里抽出探针需要的字段。
 
@@ -90,8 +104,8 @@ def extract_fields(record: dict) -> dict:
     origin = record.get("plan_detail_origin") or {}
     object_phrase = parse_object(question)
     opt_a, opt_b = parse_options(question)
-    correct_color = str(origin.get("correct_answer") or opt_a or "").strip()
-    wrong_color = str(origin.get("incorrect_answer") or opt_b or "").strip()
+    correct_color = _pick_color(origin.get("correct_answer"), opt_a)
+    wrong_color = _pick_color(origin.get("incorrect_answer"), opt_b)
     return {
         "question": question,
         "object": object_phrase,

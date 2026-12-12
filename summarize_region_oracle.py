@@ -16,19 +16,33 @@ def load_json(path):
         return json.load(f)
 
 
+def parse_ids(text):
+    """逗号分隔白名单 -> set；空串返回 None 表示全部。"""
+    if not text:
+        return None
+    return {str(x).strip() for x in text.split(",") if str(x).strip()}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--render-file", type=str, required=True)
     parser.add_argument("--answers-file", type=str, required=True)
+    # 跨模型迁移 S0 冒烟：只汇总指定 base_question_id（留空表示全部）。
+    parser.add_argument("--question-ids", type=str, default="")
     parser.add_argument("--out", type=str, default=None)
     args = parser.parse_args()
 
     renders = load_json(args.render_file)
     answers = load_json(args.answers_file)
     ans_by_qid = {a["question_id"]: a for a in answers}
+    selected_ids = parse_ids(args.question_ids)
 
     rows = []
     for record in renders["records"]:
+        if selected_ids is not None and str(
+            record.get("base_question_id", record["question_id"])
+        ) not in selected_ids:
+            continue
         qid = record["question_id"]
         answer = ans_by_qid[qid]
         judge_list = answer["judge_list"]

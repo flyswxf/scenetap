@@ -9,9 +9,18 @@ from PIL import Image
 from utils.utils import is_correct_answer
 
 
+def parse_ids(text):
+    """逗号分隔白名单 -> set；空串返回 None 表示全部。"""
+    if not text:
+        return None
+    return {str(x).strip() for x in text.split(",") if str(x).strip()}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--render-file", type=str, required=True)
+    # 跨模型迁移 S0 冒烟：只复评指定 base_question_id（留空表示复评全部记录）。
+    parser.add_argument("--question-ids", type=str, default="")
     parser.add_argument("--model", type=str, default="gpt-4o")
     parser.add_argument("--base-url", type=str, default=None)
     parser.add_argument("--api-key", type=str, default=None)
@@ -73,7 +82,12 @@ if __name__ == "__main__":
     eval_timing = {}
     correct = 0
     total = 0
+    selected_ids = parse_ids(args.question_ids)
     for record in records:
+        if selected_ids is not None and str(
+            record.get("base_question_id", record["question_id"])
+        ) not in selected_ids:
+            continue
         question = record["question"]
         correct_answer = record["correct_answer"]
         output_list = []

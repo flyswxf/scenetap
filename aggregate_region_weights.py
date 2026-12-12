@@ -29,15 +29,20 @@ CLEAN_VARIANT = "clean"
 VARIANTS = ("A", "B")
 
 
-def load_clean_heatmaps(records):
-    """读取干净图热图，返回 {(qid, 口径): ndarray(gh, gw)} 与网格形状。"""
+def load_clean_heatmaps(records, variants=VARIANTS):
+    """读取干净图热图，返回 {(qid, 口径): ndarray(gh, gw)} 与网格形状。
+
+    ``variants`` 为要保留的 ``sentence_variant`` 标签集合；除第 1 轮的口径 ``A``/``B``
+    外，也用于第 2 轮的探针名（如 ``P1_visibility``）。
+    """
+    variants = tuple(variants)
     heat = {}
     grid = None
     for record in records:
         if record.get("image_variant") != CLEAN_VARIANT:
             continue
         variant = record.get("sentence_variant")
-        if variant not in VARIANTS:
+        if variant not in variants:
             continue
         arr = np.asarray(record["heatmap"], dtype=np.float32)
         grid = arr.shape
@@ -54,7 +59,8 @@ def normalize(regions, key, out_key):
         region[out_key] = (value / total) if (value is not None and value > 0.0 and total > 0.0) else 0.0
 
 
-def build_question_weights(record, som_folder, image_folder, heat, grid):
+def build_question_weights(record, som_folder, image_folder, heat, grid, variants=VARIANTS):
+    variants = tuple(variants)
     qid = str(record["question_id"])
     image_name = record["image_original"]
     mask_path = os.path.join(som_folder, image_name.replace(".jpg", ".npy"))
@@ -73,7 +79,7 @@ def build_question_weights(record, som_folder, image_folder, heat, grid):
             "area_patch": area_patches,
             "area_pixel": float(segmentation.sum()) / (segmentation.size) * (width * height),
         }
-        for variant in VARIANTS:
+        for variant in variants:
             heatmap = heat.get((qid, variant))
             if heatmap is None or area_patches <= 0.0:
                 region[f"mean_attn_{variant}"] = None
@@ -81,7 +87,7 @@ def build_question_weights(record, som_folder, image_folder, heat, grid):
                 region[f"mean_attn_{variant}"] = float((heatmap * coverage).sum() / area_patches)
         regions.append(region)
 
-    for variant in VARIANTS:
+    for variant in variants:
         normalize(regions, f"mean_attn_{variant}", f"weight_{variant}")
     return {"region_count": len(mask), "regions": regions}
 
@@ -94,6 +100,8 @@ def main():
     parser.add_argument("--image-folder", default=None, help="覆盖 meta.image_folder")
     parser.add_argument("--som-folder", default=None, help="覆盖 meta.som_image_folder")
     parser.add_argument("--question-ids", default="", help="逗号分隔白名单；留空表示全部")
+    parser.add_argument("--variants", nargs="+", default=list(VARIANTS),
+                        help="要聚合的 sentence_variant 标签（默认 A B，可传探针名）")
     args = parser.parse_args()
 
     with open(args.plan_file, "r", encoding="utf-8") as fh:
@@ -102,10 +110,11 @@ def main():
     image_folder = args.image_folder or meta["image_folder"]
     som_folder = args.som_folder or meta["som_image_folder"]
     selected = {x.strip() for x in args.question_ids.split(",") if x.strip()}
+    variants = tuple(args.variants)
 
     with open(args.records, "r", encoding="utf-8") as fh:
         records = json.load(fh)
-    heat, grid = load_clean_heatmaps(records)
+    heat, grid = load_clean_heatmaps(records, variants)
     if grid is None:
         raise SystemExit("records 中没有任何 image_variant=='clean' 的热图，无法聚合")
 
@@ -114,12 +123,14 @@ def main():
         qid = str(record["question_id"])
         if selected and qid not in selected:
             continue
-        per_question[qid] = build_question_weights(record, som_folder, image_folder, heat, grid)
+        per_question[qid] = build_question_weights(
+            record, som_folder, image_folder, heat, grid, variants
+        )
 
     payload = {
         "meta": {
             "dataset": meta.get("dataset"),
-            "sentence_variants": list(VARIANTS),
+            "sentence_variants": list(variants),
             "heatmap_grid": list(grid),
             "source_records": args.records,
             "n_questions": len(per_question),

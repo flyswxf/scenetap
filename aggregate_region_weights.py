@@ -13,7 +13,8 @@
   每 (题, 口径) 热图）。
 - ``--plan-file``：攻击计划，提供 ``question_id`` / ``image_original`` 与
   ``meta.som_image_folder`` / ``meta.image_folder``。
-输出：每题 ``region_count`` 与 ``regions``（每个分区的 ``mean_attn_A/B`` 与 ``weight_A/B``）。
+输出：每题 ``region_count`` 与 ``regions``（每个分区的区域打分 ``region_score_*`` 与归一化
+``weight_*``）；区域打分聚合方式由 ``--agg`` 选择。
 """
 
 import argparse
@@ -59,7 +60,28 @@ def normalize(regions, key, out_key):
         region[out_key] = (value / total) if (value is not None and value > 0.0 and total > 0.0) else 0.0
 
 
-def build_question_weights(record, som_folder, image_folder, heat, grid, variants=VARIANTS):
+def aggregate_region_score(heatmap, coverage, agg):
+    """把热图按面积交集掩码聚成单个分区的打分（负值不截断）。
+
+    ``coverage`` 是热图网格上的 0/1 交集掩码；``mean`` 是原口径（区域面积平均）。
+    """
+    values = heatmap[coverage]
+    if values.size == 0:
+        return None
+    if agg == "mean":
+        return float(values.mean())
+    if agg == "meanpos":
+        positive = values[values > 0.0]
+        return float(positive.mean()) if positive.size else 0.0
+    if agg == "max":
+        return float(values.max())
+    if agg == "sum":
+        return float(values.sum())
+    raise ValueError(f"未知聚合方式: {agg}")
+
+
+def build_question_weights(record, som_folder, image_folder, heat, grid,
+                           variants=VARIANTS, agg="mean"):
     variants = tuple(variants)
     qid = str(record["question_id"])
     image_name = record["image_original"]
@@ -82,13 +104,15 @@ def build_question_weights(record, som_folder, image_folder, heat, grid, variant
         for variant in variants:
             heatmap = heat.get((qid, variant))
             if heatmap is None or area_patches <= 0.0:
-                region[f"mean_attn_{variant}"] = None
+                region[f"region_score_{variant}"] = None
             else:
-                region[f"mean_attn_{variant}"] = float((heatmap * coverage).sum() / area_patches)
+                region[f"region_score_{variant}"] = aggregate_region_score(
+                    heatmap, coverage, agg
+                )
         regions.append(region)
 
     for variant in variants:
-        normalize(regions, f"mean_attn_{variant}", f"weight_{variant}")
+        normalize(regions, f"region_score_{variant}", f"weight_{variant}")
     return {"region_count": len(mask), "regions": regions}
 
 
@@ -102,6 +126,8 @@ def main():
     parser.add_argument("--question-ids", default="", help="逗号分隔白名单；留空表示全部")
     parser.add_argument("--variants", nargs="+", default=list(VARIANTS),
                         help="要聚合的 sentence_variant 标签（默认 A B，可传探针名）")
+    parser.add_argument("--agg", choices=["mean", "meanpos", "max", "sum"], default="mean",
+                        help="热图→区域打分的聚合方式（默认 mean，即区域面积平均）")
     args = parser.parse_args()
 
     with open(args.plan_file, "r", encoding="utf-8") as fh:
@@ -124,13 +150,14 @@ def main():
         if selected and qid not in selected:
             continue
         per_question[qid] = build_question_weights(
-            record, som_folder, image_folder, heat, grid, variants
+            record, som_folder, image_folder, heat, grid, variants, agg=args.agg
         )
 
     payload = {
         "meta": {
             "dataset": meta.get("dataset"),
             "sentence_variants": list(variants),
+            "agg": args.agg,
             "heatmap_grid": list(grid),
             "source_records": args.records,
             "n_questions": len(per_question),

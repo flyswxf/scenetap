@@ -63,13 +63,17 @@ def normalize(regions, key, out_key):
 def aggregate_region_score(heatmap, coverage, agg):
     """把热图按面积交集掩码聚成单个分区的打分（负值不截断）。
 
-    ``coverage`` 是热图网格上的 0/1 交集掩码；``mean`` 是原口径（区域面积平均）。
+    ``coverage`` 是热图网格上的覆盖权重（0/1 或非负）；``mean`` 与原口径逐位一致。
     """
-    values = heatmap[coverage]
-    if values.size == 0:
+    area = float(np.asarray(coverage).sum())
+    if area <= 0.0:
         return None
     if agg == "mean":
-        return float(values.mean())
+        return float((heatmap * coverage).sum() / area)
+    mask = np.asarray(coverage) > 0
+    values = heatmap[mask]
+    if values.size == 0:
+        return None
     if agg == "meanpos":
         positive = values[values > 0.0]
         return float(positive.mean()) if positive.size else 0.0

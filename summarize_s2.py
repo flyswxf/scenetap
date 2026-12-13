@@ -23,8 +23,13 @@ from probe_summary import evaluate_weights
 from summarize_s3 import answers_asr, best_set, load_oracle, planner_top1, read_json
 
 
-def evaluate_direct(oracle, weights_payload, variant, qids):
-    """直接选区臂：取每题权重最高区，复用 oracle 的逐区结果算 ASR 与 top-1。"""
+def evaluate_direct(per_question, weights_payload, variant, qids):
+    """直接选区臂：取每题权重最高区，复用 oracle 的逐区结果算 ASR 与 top-1。
+
+    ``evaluate_weights`` 用字符串 qid 同时检索 oracle 与权重（两者键类型须一致），
+    而 ``load_oracle`` 返回的 per_question 是整型键，这里转回字符串。
+    """
+    oracle = {"per_question": {str(k): v for k, v in per_question.items()}}
     return evaluate_weights(oracle, weights_payload["per_question"], variant, qids)
 
 
@@ -49,7 +54,7 @@ def main() -> int:
     summary, rows, per_question = load_oracle(args.oracle)
     weights_payload = read_json(args.weights)
 
-    direct = evaluate_direct(oracle={"per_question": per_question},
+    direct = evaluate_direct(per_question=per_question,
                              weights_payload=weights_payload, variant=args.variant, qids=qids)
 
     arms = {}

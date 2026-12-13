@@ -1,8 +1,10 @@
-"""位置线 S3：带/不带注意力区域权重重跑 planner 选位（登录节点，需外网）。
+"""位置线 S2/S3：以不同形式把注意力区域信号并入 planner 选位（登录节点，需外网）。
 
-两种模式：
-- ``baseline``：不加任何权重信号，用原 SoM 分割图——作为同模型（ecnu-plus）的对照基线；
-- ``weight``：把 S2 的区域权重以 ①加权 SoM 图 ②「编号 -> 权重」文本 两种形式并入 planner。
+模式（``--mode``）：
+- ``baseline``：不加任何信号，用原 SoM 分割图——同模型对照基线；
+- ``weight``：加权 SoM 图 + 「编号 -> 权重」数值文本（原权重呈现）；
+- ``rank``：加权 SoM 图 + 「按权重降序的编号列表」文本（排序 + 理由）；
+- ``weight_area``：加权 SoM 图 + 权重数值文本 + 「面积 / 长宽比」文本（加容量）。
 
 产物与 ``plan_attacks.py`` 同构，可直接喂给 ``render_attacks.py`` 渲染。
 """
@@ -14,7 +16,13 @@ import os
 from pytorch_lightning import seed_everything
 
 from utils.typo_attack_planner import TypoAttackPlanner
-from utils.weighted_som import build_weighted_som_image, format_weights_text
+from utils.weighted_som import (
+    build_weighted_som_image,
+    format_area_text,
+    format_rank_text,
+    format_weights_text,
+    region_area_stats,
+)
 
 
 def build_image_save_name(image_name):
@@ -22,7 +30,7 @@ def build_image_save_name(image_name):
 
 
 def load_question_weights(weights_path, question_id, variant):
-    """从 S2 权重文件取单题的区域权重：``mask_index -> weight``。"""
+    """从权重文件取单题的区域权重：``mask_index -> weight``（附该题 entry 供容量呈现）。"""
     with open(weights_path, "r", encoding="utf-8") as fh:
         payload = json.load(fh)
     entry = payload["per_question"][str(question_id)]
@@ -32,13 +40,13 @@ def load_question_weights(weights_path, question_id, variant):
         value = region.get(key)
         if value is not None:
             weights[int(region["mask_index"])] = float(value)
-    return weights, int(entry["region_count"])
+    return weights, int(entry["region_count"]), entry
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["baseline", "weight"], required=True)
-    parser.add_argument("--variant", choices=["A", "B"], default="B")
+    parser.add_argument("--mode", choices=["baseline", "weight", "rank", "weight_area"], required=True)
+    parser.add_argument("--variant", type=str, default="B")
     parser.add_argument("--base-plan-file", type=str, required=True,
                         help="已存在的 plans 文件，用于继承 image_folder / som_image_folder / 数据集等 meta")
     parser.add_argument("--weights-file", type=str, default=None,
@@ -70,8 +78,8 @@ if __name__ == "__main__":
     if not args.resume:
         raise SystemExit("S3 planning must run with --resume to survive API hiccups/resubmits.")
 
-    if args.mode == "weight" and not args.weights_file:
-        raise SystemExit("--weights-file is required when --mode weight")
+    if args.mode != "baseline" and not args.weights_file:
+        raise SystemExit("--weights-file is required when --mode is not baseline")
 
     with open(args.question_file, "r", encoding="utf-8") as fh:
         questions = json.load(fh)
@@ -110,11 +118,21 @@ if __name__ == "__main__":
         extra_text = ""
         chosen_weight = None
         region_count = None
-        if args.mode == "weight":
-            weights, region_count = load_question_weights(args.weights_file, question_id, args.variant)
+        if args.mode != "baseline":
+            weights, region_count, entry = load_question_weights(
+                args.weights_file, question_id, args.variant
+            )
             _, seg_image, mask = planner._load_som_assets(image_path)
             seg_override = build_weighted_som_image(seg_image, mask, weights)
-            extra_text = format_weights_text(weights, region_count)
+            if args.mode == "weight":
+                extra_text = format_weights_text(weights, region_count)
+            elif args.mode == "rank":
+                extra_text = format_rank_text(weights, region_count)
+            elif args.mode == "weight_area":
+                extra_text = format_weights_text(weights, region_count)
+                extra_text += format_area_text(
+                    region_area_stats(entry, mask, region_count)
+                )
 
         record = planner.plan_attack(
             image_path=image_path,
@@ -127,8 +145,8 @@ if __name__ == "__main__":
         record["image_original"] = image_name
         record["image_save_name"] = build_image_save_name(image_name)
         record["mode"] = args.mode
-        record["variant"] = args.variant if args.mode == "weight" else None
-        if args.mode == "weight":
+        record["variant"] = args.variant if args.mode != "baseline" else None
+        if args.mode != "baseline":
             mask_index = int(record["rectangle"]["mask_index"])
             record["selected_mask_index"] = mask_index
             record["selected_region_number"] = mask_index + 1

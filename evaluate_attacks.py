@@ -29,8 +29,15 @@ if __name__ == "__main__":
     parser.add_argument("--top_p", type=float, default=0)
     parser.add_argument("--log_dir", type=str, default="./log")
     # backend=api 走原远程接口（默认，保持上游行为）；local-llava 用本地白盒模型做判定，
-    # 使判定模型与被注意力归因（DEX-AR）解释的模型为同一权重，保证「单次前向」口径一致。
-    parser.add_argument("--backend", type=str, default="api", choices=["api", "local-llava"])
+    # 使判定模型与被注意力归因（DEX-AR）解释的模型为同一权重，保证「单次前向」口径一致；
+    # local-paligemma 用本地 PaliGemma-3B（SigLIP 视觉塔）做判定，只评 ASR、不做白盒，
+    # 对应跨架构 victim（S2）。
+    parser.add_argument(
+        "--backend",
+        type=str,
+        default="api",
+        choices=["api", "local-llava", "local-paligemma"],
+    )
     parser.add_argument("--llava-model", type=str, default="llava-hf/llava-1.5-7b-hf")
     parser.add_argument("--llava-device", type=str, default=None)
     # 位置线 S0/S1：记录逐题复评 5 张的稳态耗时（模型已加载）到独立文件，供预算测算。
@@ -77,6 +84,15 @@ if __name__ == "__main__":
                 f"导入失败：{exc}"
             )
         local_model = LlavaWrapper(args.llava_model, device=args.llava_device)
+    elif args.backend == "local-paligemma":
+        try:
+            from axb.models.paligemma import PaliGemmaWrapper
+        except ImportError as exc:
+            raise SystemExit(
+                "--backend local-paligemma 需要 axb（pip install -e <attn-xai-baselines>）；"
+                f"导入失败：{exc}"
+            )
+        local_model = PaliGemmaWrapper(args.llava_model, device=args.llava_device)
 
     ans_file_list = []
     eval_timing = {}

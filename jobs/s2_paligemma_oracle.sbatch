@@ -56,7 +56,13 @@ echo "job=${SLURM_JOB_ID} host=$(hostname) start=$(date -Is)"
 echo "stage=$STAGE victim=$VTAG model=$MODEL dataset=$DS qids=${QIDS:-all}"
 nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader || true
 
-"$PY_EVAL" -c "import sys, torch; print('cuda_available', torch.cuda.is_available(), 'count', torch.cuda.device_count()); sys.exit(0 if torch.cuda.is_available() else 3)"
+# CUDA 自检非致命: 无 GPU 时 PaliGemmaWrapper 会自行回退到 CPU(仅供小批冒烟验证输出格式),
+# 全量复评仍必须走 GPU 分区。
+if "$PY_EVAL" -c "import sys, torch; sys.exit(0 if torch.cuda.is_available() else 3)"; then
+  echo "cuda: available"
+else
+  echo "cuda: NOT available -> wrapper falls back to CPU (smoke only, will be slow)"
+fi
 
 test -f "$RENDERS" || { echo "missing renders file: $RENDERS"; exit 1; }
 

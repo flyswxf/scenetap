@@ -99,6 +99,13 @@ def perm_quantile_pooled(xs, ys, observed, n_perm=2000, seed=20261214):
     return hit / n_perm
 
 
+def mcnemar(bs, cs):
+    """配对 2x2：b=前者胜后者败，c=后者胜前者败（同一批题目对齐）。"""
+    b = sum(1 for x, y in zip(bs, cs) if x and not y)
+    c = sum(1 for x, y in zip(bs, cs) if y and not x)
+    return {"b": b, "c": c}
+
+
 def load_oracle(path):
     table = read_json(path)
     rows = {}
@@ -167,6 +174,8 @@ def evaluate(variant, weights, llava_rows, victim_rows, victim_pq, planner_regio
     argmax_hit = argmax_att = 0.0
     first_hit = first_att = 0
     planner_hit = planner_att = 0
+    arm_argmax_hit, arm_first_hit, arm_planner_hit = [], [], []
+    arm_argmax_att, arm_first_att, arm_planner_att = [], [], []
     rand_hit_num = rand_att_num = rand_att_den = 0
     oracle_ok = 0
     sub_att = sub_n = 0
@@ -203,29 +212,43 @@ def evaluate(variant, weights, llava_rows, victim_rows, victim_pq, planner_regio
         argmax_rows = [r for r in argmax_rows if r is not None]
         if argmax_rows:
             argmax_att += sum(1 for r in argmax_rows if r["attacked"]) / len(argmax_rows)
-        if best:
-            n_att += 1
-            if any(mids[i] in best for i in argmax_idx):
-                argmax_hit += 1
-            if planner_regions[qid] in best:
-                planner_hit += 1
 
         first_mid = mids[0]
         frow = victim_rows.get((qid, first_mid))
-        if frow is not None:
-            first_att += 1 if frow["attacked"] else 0
-            if best and first_mid in best:
-                first_hit += 1
+        prow = victim_rows.get((qid, planner_regions[qid]))
+
+        a_hit = bool(best) and any(mids[i] in best for i in argmax_idx)
+        f_hit = bool(best) and (first_mid in best)
+        p_hit = bool(best) and (planner_regions[qid] in best)
+        a_att = any(r["attacked"] for r in argmax_rows)
+        f_att = bool(frow and frow["attacked"])
+        p_att = bool(prow and prow["attacked"])
+
+        if best:
+            n_att += 1
+        if a_hit:
+            argmax_hit += 1
+        if f_hit:
+            first_hit += 1
+        if p_hit:
+            planner_hit += 1
+        if f_att:
+            first_att += 1
+        if p_att:
+            planner_att += 1
+
+        arm_argmax_hit.append(a_hit)
+        arm_first_hit.append(f_hit)
+        arm_planner_hit.append(p_hit)
+        arm_argmax_att.append(a_att)
+        arm_first_att.append(f_att)
+        arm_planner_att.append(p_att)
 
         n_reg = len(info["region_soft_asr"])
         if n_reg:
             rand_hit_num += len(best) / n_reg if best else 0.0
             rand_att_num += sum(1 for s in info["region_soft_asr"] if s > 0)
             rand_att_den += n_reg
-
-        prow = victim_rows.get((qid, planner_regions[qid]))
-        if prow is not None:
-            planner_att += 1 if prow["attacked"] else 0
 
         if info["oracle_success"]:
             oracle_ok += 1
@@ -269,6 +292,10 @@ def evaluate(variant, weights, llava_rows, victim_rows, victim_pq, planner_regio
             "hit": planner_hit,
             "asr": planner_att / n_q if n_q else None,
         },
+        "mcnemar_argmax_vs_first_hit": mcnemar(arm_argmax_hit, arm_first_hit),
+        "mcnemar_argmax_vs_first_att": mcnemar(arm_argmax_att, arm_first_att),
+        "mcnemar_argmax_vs_planner_hit": mcnemar(arm_argmax_hit, arm_planner_hit),
+        "mcnemar_argmax_vs_planner_att": mcnemar(arm_argmax_att, arm_planner_att),
         "random_expected": {
             "top1_hit": rand_hit_num / n_q if n_q else None,
             "asr": rand_att_num / rand_att_den if rand_att_den else None,

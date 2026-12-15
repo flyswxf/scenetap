@@ -20,7 +20,7 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-BASE=$LAYOUT_PLANS/color_r0_plans_colorvalid.json
+BASE=$LAYOUT_PLANS/c50/base_colorvalid.json
 WEIGHTS=$LAYOUT_ATTN/s4probe_heldout/probe_weights.json
 VARIANT=P2_target
 # 清洗后 21 个留出题(seed=20261212)
@@ -32,7 +32,7 @@ export LD_LIBRARY_PATH=$ENV/lib:${LD_LIBRARY_PATH:-}
 export OPENAI_API_KEY="$(cat $HOME/.config/chatecnu/api_key)"
 export PYTHONPATH=$ST
 
-mkdir -p $LAYOUT_PLANS/s4
+mkdir -p $LAYOUT_PLANS/c50
 
 run_arm() {  # mode, tag-suffix, plan
   local mode=$1 tag=$2 plan=$3
@@ -53,8 +53,8 @@ run_arm() {  # mode, tag-suffix, plan
   echo "[s4] planner mode=$mode end $(date -Is) n=$n"
 }
 
-P_BASE=$LAYOUT_PLANS/s4/baseline_plans.json
-P_RANK=$LAYOUT_PLANS/s4/rank_plans.json
+P_BASE=$LAYOUT_PLANS/c50/s4_base.json
+P_RANK=$LAYOUT_PLANS/c50/s4_rank.json
 
 run_arm baseline base "$P_BASE"
 run_arm rank     rank "$P_RANK"

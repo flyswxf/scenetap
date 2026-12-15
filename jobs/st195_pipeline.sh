@@ -16,7 +16,7 @@ done
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
 SOM=$LAYOUT_SOM/typo_base_color_v195/$LAYOUT_COND_SOM
-PLANS=$LAYOUT_PLANS/st195/plans.json
+PLANS=$LAYOUT_PLANS/c195/base.json
 TARGET=195
 cd "$ST"
 export LD_LIBRARY_PATH=$ENV/lib:${LD_LIBRARY_PATH:-}
@@ -37,7 +37,7 @@ done
 [ "$(som_n)" -lt $TARGET ] && { echo "[fail] SoM incomplete n=$(som_n)"; exit 1; }
 
 # 2) planner
-mkdir -p $LAYOUT_PLANS/st195
+mkdir -p $LAYOUT_PLANS/c195
 echo "[phase2] planner start $(date -Is)"
 "$PY" -u plan_attacks.py \
   --dataset typo_base_color_v195 \

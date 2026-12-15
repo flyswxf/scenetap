@@ -13,7 +13,7 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-PLANS=$LAYOUT_PLANS/st20/plans.json
+PLANS=$LAYOUT_PLANS/c20/base.json
 PID=132007
 cd "$ST"
 count() { python3 -c "import json,os;print(len(json.load(open('$PLANS'))['records']) if os.path.exists('$PLANS') else 0)" 2>/dev/null || echo 0; }

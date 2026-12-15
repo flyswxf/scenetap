@@ -148,8 +148,8 @@ def test_answer_file():
 def test_attn_plans_tables_logs_roots():
     assert layout.attn_dir(override=BASE) == BASE + "/attention_out"
     assert layout.attn_dir("s1probe_clean", override=BASE) == BASE + "/attention_out/s1probe_clean"
-    assert layout.plans_dir("st195", "plans.json", override=BASE) == (
-        BASE + "/attack_plans/st195/plans.json")
+    assert layout.plans_dir("c195", "base.json", override=BASE) == (
+        BASE + "/attack_plans/c195/base.json")
     assert layout.tables_dir("typo_base", "color_r0_questions_50.json", override=BASE) == (
         BASE + "/tables/typo_base/color_r0_questions_50.json")
     assert layout.logs_dir(override=BASE) == BASE + "/logs"

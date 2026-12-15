@@ -35,7 +35,7 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-PLANS=$LAYOUT_PLANS/color_r0_plans_colorvalid.json
+PLANS=$LAYOUT_PLANS/c50/base_colorvalid.json
 ROOT=$LAYOUT_ATTN/s3_layer
 
 cd "$ST"

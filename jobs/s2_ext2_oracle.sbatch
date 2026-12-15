@@ -39,7 +39,7 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-PLANS=$LAYOUT_PLANS/st195/plans.json
+PLANS=$LAYOUT_PLANS/c195/base.json
 RENDER_DIR=$LAYOUT_RENDERS/ext2/oracle/$LAYOUT_COND
 TAG=typo_base_color_ext2
 

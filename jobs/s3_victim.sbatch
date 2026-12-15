@@ -38,8 +38,8 @@ eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
 R_BASE=$LAYOUT_RENDERS/c50/s3_base/$LAYOUT_COND/renders.json
 R_WB=$LAYOUT_RENDERS/c50/s3_wB/$LAYOUT_COND/renders.json
-P_BASE=$LAYOUT_PLANS/s3/baseline_plans.json
-P_WB=$LAYOUT_PLANS/s3/weight_B_plans.json
+P_BASE=$LAYOUT_PLANS/c50/s3_base.json
+P_WB=$LAYOUT_PLANS/c50/s3_wB.json
 W=$LAYOUT_ATTN/s2_weights.json
 S1_TABLE=$LAYOUT_RENDERS/c50/s1_oracle_$VTAG/$LAYOUT_COND/oracle_table.json
 LOG_DIR=$LAYOUT_EVAL

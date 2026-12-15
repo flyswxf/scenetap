@@ -19,7 +19,7 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-BASE=$LAYOUT_PLANS/color_r0_plans_colorvalid.json
+BASE=$LAYOUT_PLANS/c50/base_colorvalid.json
 WEIGHTS=$LAYOUT_ATTN/s1probe_clean/probe_weights.json
 VARIANT=P2_target
 # 清洗后 22 个调参题(seed=20261212)
@@ -32,7 +32,7 @@ export LD_LIBRARY_PATH=$ENV/lib:${LD_LIBRARY_PATH:-}
 export OPENAI_API_KEY="$(cat $HOME/.config/chatecnu/api_key)"
 export PYTHONPATH=$ST
 
-mkdir -p $LAYOUT_PLANS/s2
+mkdir -p $LAYOUT_PLANS/c50
 
 run_arm() {  # mode, tag-suffix
   local mode=$1 tag=$2 plan=$3
@@ -54,10 +54,10 @@ run_arm() {  # mode, tag-suffix
 }
 
 # 四条臂的计划文件
-P_BASE=$LAYOUT_PLANS/s2/baseline_plans.json
-P_W=$LAYOUT_PLANS/s2/weight_plans.json
-P_RANK=$LAYOUT_PLANS/s2/rank_plans.json
-P_WA=$LAYOUT_PLANS/s2/weight_area_plans.json
+P_BASE=$LAYOUT_PLANS/c50/s2_base.json
+P_W=$LAYOUT_PLANS/c50/s2_w.json
+P_RANK=$LAYOUT_PLANS/c50/s2_rank.json
+P_WA=$LAYOUT_PLANS/c50/s2_warea.json
 
 run_arm baseline   base   "$P_BASE"
 run_arm weight     w      "$P_W"

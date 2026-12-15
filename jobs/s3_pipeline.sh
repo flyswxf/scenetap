@@ -18,7 +18,7 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-BASE=$LAYOUT_PLANS/color_r0_plans_50.json
+BASE=$LAYOUT_PLANS/c50/base.json
 WEIGHTS=$LAYOUT_ATTN/s2_weights.json
 QIDS=$(seq -s, 0 49)
 
@@ -27,9 +27,9 @@ export LD_LIBRARY_PATH=$ENV/lib:${LD_LIBRARY_PATH:-}
 export OPENAI_API_KEY="$(cat $HOME/.config/chatecnu/api_key)"
 export PYTHONPATH=$ST
 
-mkdir -p $LAYOUT_PLANS/s3
-BASE_PLAN=$LAYOUT_PLANS/s3/baseline_plans.json
-W_PLAN=$LAYOUT_PLANS/s3/weight_${VARIANT}_plans.json
+mkdir -p $LAYOUT_PLANS/c50
+BASE_PLAN=$LAYOUT_PLANS/c50/s3_base.json
+W_PLAN=$LAYOUT_PLANS/c50/s3_w${VARIANT}.json
 BASE_TAG=typo_base_color_s3_base
 W_TAG=typo_base_color_s3_w${VARIANT}
 

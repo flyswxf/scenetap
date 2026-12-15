@@ -39,8 +39,8 @@ eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
   --llava-oracle-ext "$LAYOUT_RENDERS/ext1/oracle/$LAYOUT_COND/oracle_table.json" \
   --victim-oracle-old "$LAYOUT_RENDERS/c50/s1_oracle_bakllava-v1/$LAYOUT_COND/oracle_table.json" \
   --victim-oracle-ext "$LAYOUT_RENDERS/ext1/oracle_bakllava-v1/$LAYOUT_COND/oracle_table.json" \
-  --plans-old "$LAYOUT_PLANS/color_r0_plans_50.json" \
-  --plans-ext "$LAYOUT_PLANS/st195/plans.json" \
+  --plans-old "$LAYOUT_PLANS/c50/base.json" \
+  --plans-ext "$LAYOUT_PLANS/c195/base.json" \
   --variants A B \
   --out "$LAYOUT_ATTN/ext_transfer_summary.json"
 

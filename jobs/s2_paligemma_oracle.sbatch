@@ -40,7 +40,7 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-LOG_DIR=$LAYOUT_EVAL_VICTIM
+LOG_DIR=$LAYOUT_EVAL
 
 case "$STAGE" in
   s1)
@@ -63,7 +63,7 @@ esac
 
 RENDERS=$SRC/$LAYOUT_COND/renders.json
 OUT_DIR=$LAYOUT_RENDERS/${STAGE}_victim/$VTAG/$LAYOUT_COND
-ANSWERS=$LOG_DIR/$VTAG/$DS/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
+ANSWERS=$LOG_DIR/$VTAG/$DS/$LAYOUT_COND/answer.jsonl
 
 cd "$ST"
 mkdir -p "$OUT_DIR" "$LAYOUT_LOGS"
@@ -94,7 +94,6 @@ export CUDA_VISIBLE_DEVICES=0
   --backend local-paligemma \
   --llava-model "$MODEL" \
   --model "$VTAG" \
-  --log_dir "$LOG_DIR" \
   --question-ids "$QIDS" \
   --timing-file "$OUT_DIR/eval_timing.json"
 

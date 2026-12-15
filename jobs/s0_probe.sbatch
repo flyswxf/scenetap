@@ -76,7 +76,6 @@ TIMING=$RENDER_DIR/eval_timing.json
   --render-file "$RENDERS" \
   --backend local-llava \
   --model llava-1.5-7b \
-  --log_dir $LAYOUT_EVAL_LLAVA \
   --timing-file "$TIMING"
 
 echo "renders=$RENDERS"

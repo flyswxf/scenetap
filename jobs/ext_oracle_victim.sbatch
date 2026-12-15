@@ -39,7 +39,7 @@ eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 EXT_DIR=$LAYOUT_RENDERS/ext/typo_base_color_oracle/$LAYOUT_COND
 RENDERS=$EXT_DIR/renders.json
 OUT_DIR=$LAYOUT_RENDERS/ext_victim/$VTAG/$LAYOUT_COND
-LOG_DIR=$LAYOUT_EVAL_VICTIM
+LOG_DIR=$LAYOUT_EVAL
 
 cd "$ST"
 mkdir -p "$OUT_DIR" "$LAYOUT_LOGS"
@@ -63,10 +63,9 @@ export CUDA_VISIBLE_DEVICES=0
   --backend local-llava \
   --llava-model "$VICTIM" \
   --model "$VTAG" \
-  --log_dir "$LOG_DIR" \
   --question-ids "$QIDS"
 
-ANSWERS=$LOG_DIR/$VTAG/typo_base_color_ext/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
+ANSWERS=$LOG_DIR/$VTAG/typo_base_color_ext/$LAYOUT_COND/answer.jsonl
 test -f "$ANSWERS" || { echo "missing answers file: $ANSWERS"; exit 1; }
 
 echo "== [2/2] summarize region oracle (victim=$VTAG) =="

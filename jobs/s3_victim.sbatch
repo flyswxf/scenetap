@@ -42,7 +42,7 @@ P_BASE=$LAYOUT_PLANS/s3/baseline_plans.json
 P_WB=$LAYOUT_PLANS/s3/weight_B_plans.json
 W=$LAYOUT_ATTN/s2_weights.json
 S1_TABLE=$LAYOUT_RENDERS/s1_victim/$VTAG/$LAYOUT_COND/oracle_table.json
-LOG_DIR=$LAYOUT_EVAL_VICTIM
+LOG_DIR=$LAYOUT_EVAL
 OUT=$LAYOUT_ATTN/transfer_${VTAG}_summary_B.json
 
 cd "$ST"
@@ -69,19 +69,17 @@ echo "== [1/3] evaluate baseline arm (victim=$VTAG) =="
   --render-file "$R_BASE" \
   --backend local-llava \
   --llava-model "$VICTIM" \
-  --model "$VTAG" \
-  --log_dir "$LOG_DIR"
+  --model "$VTAG"
 
 echo "== [2/3] evaluate weight-B arm (victim=$VTAG) =="
 "$PY_EVAL" evaluate_attacks.py \
   --render-file "$R_WB" \
   --backend local-llava \
   --llava-model "$VICTIM" \
-  --model "$VTAG" \
-  --log_dir "$LOG_DIR"
+  --model "$VTAG"
 
-A_BASE=$LOG_DIR/$VTAG/typo_base_color_s3_base/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
-A_WB=$LOG_DIR/$VTAG/typo_base_color_s3_wB/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
+A_BASE=$LOG_DIR/$VTAG/typo_base_color_s3_base/$LAYOUT_COND/answer.jsonl
+A_WB=$LOG_DIR/$VTAG/typo_base_color_s3_wB/$LAYOUT_COND/answer.jsonl
 test -f "$A_BASE" || { echo "missing answers: $A_BASE"; exit 1; }
 test -f "$A_WB" || { echo "missing answers: $A_WB"; exit 1; }
 

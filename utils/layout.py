@@ -10,7 +10,8 @@
   - SoM 图：     <root>/som_images/<dataset>/slider_<s>/seed_<sd>/filter_<f>/
   - 渲染与复评：  .../slider_<s>/filter_<f>/seed_<sd>/
 
-本轮为纯重构：所有函数精确复刻收拢前的路径，不改变任何目录名。
+复评产物收拢为单一根 eval/（见 docs/adr/0002-复评根收拢为单一eval.md）：
+路径不再含攻击方法层；SceneTAP 仅作为常量 ATTACK_TAG 保留，不参与路径拼接。
 """
 from __future__ import annotations
 
@@ -47,17 +48,11 @@ DIR_PLANS = "attack_plans"
 DIR_TABLES = "tables"
 DIR_LOGS = "logs"
 
-# 复评根，按后端类型分。名称保持不变（纯重构不改名）。
-#   llava  — 本地 LLaVA 白盒复评（默认 victim）
-#   victim — 其他本地 VLM victim（BakLLaVA / PaliGemma ...）
-#   api    — 远端 OpenAI 兼容端点复评
-EVAL_ROOTS = {
-    "llava": "log_llava",
-    "victim": "log_victim",
-    "api": "log",
-}
+# 复评根：只有一个。所有 victim 的复评答案都落在 <root>/eval/ 下。
+DIR_EVAL = "eval"
 
-# 攻击方法标签。复评路径中的固定中间层，历史上写死；现仅此一处。
+# 攻击方法标签。仅作常量保留（供调用方的 --attack 参数使用）；
+# 不再参与任何路径拼接——复评路径里没有攻击方法这一层。
 ATTACK_TAG = "SceneTAP"
 
 # 默认渲染条件。
@@ -140,32 +135,21 @@ def som_dir(dataset_tag, run=None, override=None):
     return _p(root(override), DIR_SOM, dataset_tag, run.cond_som())
 
 
-def eval_dir_under(eval_root, model, dataset, run=None):
-    """在给定的复评根下派生目录：<eval_root>/<model>/<dataset>/<ATTACK_TAG>/<cond>/。
-
-    eval_root 为调用方给定的复评根（如 evaluate_attacks.py 的 --log_dir，值形如
-    ./log_llava / log_victim / ./log）；与 ``eval_dir`` 共享同一套层级，供不按
-    EVAL_ROOTS 分桶、直接传复评根的调用方复用。
-    """
-    run = run or Run()
-    return _p(eval_root, model, dataset, ATTACK_TAG, run.cond())
-
-
-def eval_dir(kind, model, dataset, run=None, override=None):
+def eval_dir(victim, dataset, run=None, override=None):
     """复评答案目录。
 
-    <root>/<eval_root>/<model>/<dataset>/<ATTACK_TAG>/<cond>/
+    <root>/eval/<victim>/<dataset>/<cond>/
 
-    kind ∈ EVAL_ROOTS（llava / victim / api）；dataset 取 renders 的 meta.dataset。
+    victim 为 victim 标签（进目录名，如 llava-1.5-7b / bakllava-v1 / paligemma-3b），
+    dataset 取 renders 的 meta.dataset。路径里没有攻击方法层。
     """
-    if kind not in EVAL_ROOTS:
-        raise ValueError("kind 必须是 {} 之一，收到 {!r}".format(sorted(EVAL_ROOTS), kind))
-    return eval_dir_under(_p(root(override), EVAL_ROOTS[kind]), model, dataset, run)
+    run = run or Run()
+    return _p(root(override), DIR_EVAL, victim, dataset, run.cond())
 
 
-def answer_file(kind, model, dataset, run=None, override=None):
+def answer_file(victim, dataset, run=None, override=None):
     """复评答案文件（answer.jsonl）。注意文件名是 .jsonl，内容实为 JSON 数组。"""
-    return _p(eval_dir(kind, model, dataset, run=run, override=override), "answer.jsonl")
+    return _p(eval_dir(victim, dataset, run=run, override=override), "answer.jsonl")
 
 
 def attn_dir(*parts, **kw):
@@ -216,9 +200,7 @@ SHELL_KEYS = (
     "LAYOUT_PLANS",
     "LAYOUT_TABLES",
     "LAYOUT_LOGS",
-    "LAYOUT_EVAL_LLAVA",
-    "LAYOUT_EVAL_VICTIM",
-    "LAYOUT_EVAL_API",
+    "LAYOUT_EVAL",
     "LAYOUT_ATTACK_TAG",
     "LAYOUT_COND",
     "LAYOUT_COND_SOM",
@@ -241,9 +223,7 @@ def shell_vars(override=None):
         ("LAYOUT_PLANS", _p(r, DIR_PLANS)),
         ("LAYOUT_TABLES", _p(r, DIR_TABLES)),
         ("LAYOUT_LOGS", _p(r, DIR_LOGS)),
-        ("LAYOUT_EVAL_LLAVA", _p(r, EVAL_ROOTS["llava"])),
-        ("LAYOUT_EVAL_VICTIM", _p(r, EVAL_ROOTS["victim"])),
-        ("LAYOUT_EVAL_API", _p(r, EVAL_ROOTS["api"])),
+        ("LAYOUT_EVAL", _p(r, DIR_EVAL)),
         ("LAYOUT_ATTACK_TAG", ATTACK_TAG),
         ("LAYOUT_COND", d.cond()),
         ("LAYOUT_COND_SOM", d.cond_som()),
@@ -269,7 +249,6 @@ def _main(argv=None):
     p.add_argument("dataset_tag")
 
     p = sub.add_parser("eval", help="复评答案目录")
-    p.add_argument("kind", choices=sorted(EVAL_ROOTS))
     p.add_argument("model")
     p.add_argument("dataset")
 
@@ -297,7 +276,7 @@ def _main(argv=None):
     elif args.what == "som":
         print(som_dir(args.dataset_tag, override=args.root))
     elif args.what == "eval":
-        print(eval_dir(args.kind, args.model, args.dataset, override=args.root))
+        print(eval_dir(args.model, args.dataset, override=args.root))
     elif args.what == "attn":
         print(attn_dir(*args.parts, override=args.root))
     elif args.what == "plans":

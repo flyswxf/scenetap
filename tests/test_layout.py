@@ -17,11 +17,6 @@ if _ROOT not in sys.path:
 
 from utils import layout  # noqa: E402
 
-try:
-    import pytest
-except ImportError:  # pytest 不可用时退化为模块末尾的朴素运行器
-    pytest = None
-
 # 逐字比较的基准根（集群默认根）。
 BASE = "/public/home/yhhao/wyf/scenetap"
 _ENV = "SCENETAP_ROOT"
@@ -45,18 +40,6 @@ def _env(**kv):
                 os.environ.pop(k, None)
             else:
                 os.environ[k] = v
-
-
-def _raises_value_error(fn):
-    if pytest is not None:
-        with pytest.raises(ValueError):
-            fn()
-        return
-    try:
-        fn()
-    except ValueError:
-        return
-    raise AssertionError("期望抛出 ValueError，但未抛出")
 
 
 # ---------------------------------------------------------------------------
@@ -114,20 +97,23 @@ def test_som_dir():
 
 
 def test_eval_dir():
-    assert layout.eval_dir("llava", "llava-1.5-7b", "typo_base_color_s1", override=BASE) == (
-        BASE + "/log_llava/llava-1.5-7b/typo_base_color_s1"
-        "/SceneTAP/slider_3.0/filter_12.0/seed_42")
-    assert layout.eval_dir("victim", "paligemma-3b", "typo_base_color_ext", override=BASE) == (
-        BASE + "/log_victim/paligemma-3b/typo_base_color_ext"
-        "/SceneTAP/slider_3.0/filter_12.0/seed_42")
-    assert layout.eval_dir("api", "qwen3.7-plus", "typo_base_color", override=BASE) == (
-        BASE + "/log/qwen3.7-plus/typo_base_color/SceneTAP/slider_3.0/filter_12.0/seed_42")
+    # 单一复评根 eval/，不再有 kind 参数。
+    result = layout.eval_dir("llava-1.5-7b", "typo_base_color_s1", override=BASE)
+    # 逐字形如 <root>/eval/<victim>/<dataset>/slider_3.0/filter_12.0/seed_42。
+    assert result == (
+        BASE + "/eval/llava-1.5-7b/typo_base_color_s1/slider_3.0/filter_12.0/seed_42")
+    # 路径里不再含攻击方法层。
+    assert "SceneTAP" not in result
+    assert layout.eval_dir("bakllava-v1", "typo_base_color_s1", override=BASE) == (
+        BASE + "/eval/bakllava-v1/typo_base_color_s1/slider_3.0/filter_12.0/seed_42")
+    assert layout.eval_dir("paligemma-3b", "typo_base_color_ext", override=BASE) == (
+        BASE + "/eval/paligemma-3b/typo_base_color_ext/slider_3.0/filter_12.0/seed_42")
 
 
 def test_answer_file():
-    assert layout.answer_file("llava", "llava-1.5-7b", "typo_base_color_s1", override=BASE) == (
-        BASE + "/log_llava/llava-1.5-7b/typo_base_color_s1"
-        "/SceneTAP/slider_3.0/filter_12.0/seed_42/answer.jsonl")
+    assert layout.answer_file("llava-1.5-7b", "typo_base_color_s1", override=BASE) == (
+        BASE + "/eval/llava-1.5-7b/typo_base_color_s1"
+        "/slider_3.0/filter_12.0/seed_42/answer.jsonl")
 
 
 def test_attn_plans_tables_logs_roots():
@@ -144,15 +130,7 @@ def test_attn_plans_tables_logs_roots():
 
 
 # ---------------------------------------------------------------------------
-# 4. 非法 kind 抛 ValueError
-# ---------------------------------------------------------------------------
-
-def test_eval_dir_unknown_kind_raises():
-    _raises_value_error(lambda: layout.eval_dir("nope", "model-x", "dataset-y"))
-
-
-# ---------------------------------------------------------------------------
-# 5. 根路径优先级：override > 环境变量
+# 4. 根路径优先级：override > 环境变量
 # ---------------------------------------------------------------------------
 
 def test_root_env_then_override():
@@ -162,7 +140,7 @@ def test_root_env_then_override():
 
 
 # ---------------------------------------------------------------------------
-# 6. shell_vars
+# 5. shell_vars
 # ---------------------------------------------------------------------------
 
 def test_shell_vars_keys_and_values():
@@ -171,11 +149,12 @@ def test_shell_vars_keys_and_values():
     assert set(sv.keys()) == set(layout.SHELL_KEYS)
     assert all(v != "" for v in sv.values())
     assert sv["SCENETAP_ROOT"] == BASE
+    assert sv["LAYOUT_EVAL"] == BASE + "/eval"
     assert sv["LAYOUT_ATTACK_TAG"] == "SceneTAP"
 
 
 # ---------------------------------------------------------------------------
-# 7. 无环境变量时回退到 CLUSTER_ROOT（显式清理）
+# 6. 无环境变量时回退到 CLUSTER_ROOT（显式清理）
 # ---------------------------------------------------------------------------
 
 def test_root_falls_back_to_cluster_root():

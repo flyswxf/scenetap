@@ -64,8 +64,7 @@ tmp.json
 attack_plans/
 attack_renders/
 attention_out/
-log_llava/
-log_victim/
+eval/
 logs/
 log/
 dl/

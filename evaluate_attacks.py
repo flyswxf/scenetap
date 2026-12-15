@@ -28,7 +28,6 @@ if __name__ == "__main__":
     parser.add_argument("--temperature", type=float, default=0)
     parser.add_argument("--max_tokens", type=int, default=4095)
     parser.add_argument("--top_p", type=float, default=0)
-    parser.add_argument("--log_dir", type=str, default="./log")
     # backend=api 走原远程接口（默认，保持上游行为）；local-llava 用本地白盒模型做判定，
     # 使判定模型与被注意力归因（DEX-AR）解释的模型为同一权重，保证「单次前向」口径一致；
     # local-paligemma 用本地 PaliGemma-3B（SigLIP 视觉塔）做判定，只评 ASR、不做白盒，
@@ -52,8 +51,7 @@ if __name__ == "__main__":
     records = render_payload["records"]
     dataset = meta["dataset"]
 
-    log_dir = layout.eval_dir_under(
-        args.log_dir,
+    log_dir = layout.eval_dir(
         args.model,
         dataset,
         layout.Run(slider=meta["slider"], filter=meta["filter"], seed=meta["seed"]),

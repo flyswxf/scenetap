@@ -18,8 +18,9 @@
 
 **planner** — 负责选位的语言模型。历史上有 `qwen3.7-plus`（DashScope）与 `ecnu-plus`（ECNU）。
 
-**攻击标签 / SceneTAP** — 攻击方法的名字。它在复评路径里是一层固定的中间目录（`…/<dataset>/SceneTAP/slider_*/…`），
-历史上写死在代码与 16 个 shell 脚本里。现已收归 `utils/layout.py` 的 `ATTACK_TAG`（值仍为 `SceneTAP`）。
+**攻击标签 / SceneTAP** — 攻击方法的名字。它曾是复评路径里一层固定的中间目录（`…/<dataset>/SceneTAP/slider_*/…`），
+现已从路径里彻底移除。`utils/layout.py` 的 `ATTACK_TAG`（值仍为 `SceneTAP`）只作为常量保留，
+供 `chatgpt_test.py` 的 `--attack` 参数使用，不再参与任何路径拼接。
 
 ## 产物
 
@@ -54,8 +55,9 @@ research-lab 为 `/mnt/data/wangyufei/scenetap`。代码一律从环境变量 `S
 
 ## 目录
 
-**复评根** — 装 `answer.jsonl` 的根，按后端类型分三个（名称保持现状）：
-`log_llava`（本地 LLaVA 白盒）、`log_victim`（其他本地 VLM）、`log`（远端 API）。
+**复评根 / eval** — 装 `answer.jsonl` 的唯一根。所有 victim 的复评答案统一落在
+`eval/<victim>/<dataset>/slider_<s>/filter_<f>/seed_<sd>/` 下（不再按后端分三个根，
+路径里也没有攻击方法层）。由 `utils/layout.py` 的 `eval_dir()` 派生。
 
 **扁平产物** — 不带 `slider/filter/seed` 三层的产物目录，共三类：
 `attention_out/` 下的全部、`attack_plans/` 下的全部、以及三处「伪造的干净图渲染」

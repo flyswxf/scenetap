@@ -95,10 +95,9 @@ echo "== [2/2] evaluate clean baseline (local-llava) =="
 "$PY_EVAL" evaluate_attacks.py \
   --render-file "$CLEAN_RENDERS" \
   --backend local-llava \
-  --model llava-1.5-7b \
-  --log_dir $LAYOUT_EVAL_LLAVA
+  --model llava-1.5-7b
 
-ANSWERS=$LAYOUT_EVAL_LLAVA/llava-1.5-7b/$TAG/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
+ANSWERS=$LAYOUT_EVAL/llava-1.5-7b/$TAG/$LAYOUT_COND/answer.jsonl
 echo "clean_renders=$CLEAN_RENDERS"
 echo "clean_answers=$ANSWERS"
 "$PY_EVAL" - "$ANSWERS" <<'PY'

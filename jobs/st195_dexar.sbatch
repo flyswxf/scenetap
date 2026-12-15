@@ -55,10 +55,9 @@ echo "== [1/3] evaluate (local-llava) =="
 "$PY" evaluate_attacks.py \
   --render-file "$RENDERS" \
   --backend local-llava \
-  --model "$MODEL_TAG" \
-  --log_dir $LAYOUT_EVAL_LLAVA
+  --model "$MODEL_TAG"
 
-ANSWERS=$LAYOUT_EVAL_LLAVA/$MODEL_TAG/$DATASET/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
+ANSWERS=$LAYOUT_EVAL/$MODEL_TAG/$DATASET/$LAYOUT_COND/answer.jsonl
 echo "answers => $ANSWERS"
 
 echo "== [2/3] DEX-AR attribute (variants=$VARIANTS) =="

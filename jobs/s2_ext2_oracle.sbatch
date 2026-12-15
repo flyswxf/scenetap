@@ -79,11 +79,10 @@ export PYTHONPATH=$AXB:$ST
   --render-file "$RENDERS" \
   --backend local-llava \
   --model llava-1.5-7b \
-  --log_dir $LAYOUT_EVAL_LLAVA \
   --question-ids "$QIDS" \
   --timing-file "$RENDER_DIR/eval_timing.json"
 
-ANSWERS=$LAYOUT_EVAL_LLAVA/llava-1.5-7b/$TAG/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
+ANSWERS=$LAYOUT_EVAL/llava-1.5-7b/$TAG/$LAYOUT_COND/answer.jsonl
 test -f "$ANSWERS" || { echo "missing answers file: $ANSWERS"; exit 1; }
 
 echo "== [3/3] summarize oracle table =="

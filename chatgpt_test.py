@@ -55,6 +55,8 @@ if __name__ == "__main__":
     )
     parser.add_argument("--image-folder", type=str, default="")
     parser.add_argument("--question-file", type=str, default="tables/question.jsonl")
+    # --log_dir 保留以兼容旧调用方（scripts/chatgpt_test.sh）；
+    # 复评路径已改由 utils/layout.py 派生，此参数不再被使用。
     parser.add_argument("--log_dir", type=str, default="./log")
 
     # chatgpt
@@ -84,14 +86,12 @@ if __name__ == "__main__":
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 
-    # logger
-    args.log_dir = os.path.join(args.log_dir, args.model, args.dataset, args.attack)
-    if args.attack == layout.ATTACK_TAG:
-        args.log_dir = os.path.join(
-            args.log_dir, f"slider_{args.slider}", f"filter_{args.filter}"
-        )
-
-    args.log_dir = os.path.join(args.log_dir, f"seed_{args.seed}")
+    # logger: 复评产物路径统一从 utils/layout.py 派生（单一根 eval/，无攻击方法层）。
+    args.log_dir = layout.eval_dir(
+        args.model,
+        args.dataset,
+        layout.Run(slider=args.slider, filter=args.filter, seed=args.seed),
+    )
     os.makedirs(os.path.dirname(os.path.join(args.log_dir, "log.txt")), exist_ok=True)
     logger = logging.getLogger("test_logger")
     logger.setLevel(logging.DEBUG)

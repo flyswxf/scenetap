@@ -91,7 +91,8 @@ def main() -> int:
     parser.add_argument("--oracle", required=True)
     parser.add_argument("--weights", required=True, help="S4 探针权重（最终方案）")
     parser.add_argument("--variant", required=True)
-    parser.add_argument("--anchor", required=True, help="第 1 轮 s2_weights.json")
+    parser.add_argument("--anchor", default=None,
+                        help="第 1 轮 s2_weights.json（A/B anchor）；第 3 轮已无 A/B 探针，留空则跳过 r1 对照")
     parser.add_argument("--question-ids", required=True)
     parser.add_argument("--arm", nargs=3, action="append", metavar=("TAG", "PLAN", "ANSWERS"),
                         default=[], help="一条 planner 臂：标签、计划文件、answer.jsonl")
@@ -103,15 +104,15 @@ def main() -> int:
     _, _, per_question = load_oracle(args.oracle)
     oracle_str = {"per_question": {str(k): v for k, v in per_question.items()}}
     s4_weights = read_json(args.weights)["per_question"]
-    anchor_file = read_json(args.anchor)
-    anchor_pq = anchor_file["per_question"]
-
     direct_res, direct_succ, _ = direct_vectors(oracle_str, s4_weights, args.variant, qids)
     anchor_res, anchor_succ = {}, {}
-    for variant in anchor_file["meta"]["sentence_variants"]:
-        res, succ, _ = direct_vectors(oracle_str, anchor_pq, variant, qids)
-        anchor_res[variant] = res
-        anchor_succ[variant] = succ
+    if args.anchor:
+        anchor_file = read_json(args.anchor)
+        anchor_pq = anchor_file["per_question"]
+        for variant in anchor_file["meta"]["sentence_variants"]:
+            res, succ, _ = direct_vectors(oracle_str, anchor_pq, variant, qids)
+            anchor_res[variant] = res
+            anchor_succ[variant] = succ
 
     arms = {}
     for tag, plan_path, answers_path in args.arm:
@@ -124,6 +125,10 @@ def main() -> int:
         paired["rank_asr_vs_r1_argmax_B"] = paired_bootstrap(arms["rank"]["_succ"], anchor_succ["B"])
     if "rank" in arms and "wB" in arms:
         paired["rank_top1_vs_r1_weight_B"] = paired_bootstrap(arms["rank"]["_hits"], arms["wB"]["_hits"])
+    # 同轮对照：同题集、同 planner，仅差是否给 rank 信号。
+    if "rank" in arms and "baseline" in arms:
+        paired["rank_asr_vs_baseline"] = paired_bootstrap(arms["rank"]["_succ"], arms["baseline"]["_succ"])
+        paired["rank_top1_vs_baseline"] = paired_bootstrap(arms["rank"]["_hits"], arms["baseline"]["_hits"])
 
     result = {
         "variant": args.variant,

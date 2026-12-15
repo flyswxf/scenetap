@@ -8,12 +8,23 @@ set -uo pipefail
 ST=/public/home/yhhao/wyf/scenetap
 ENV=/public/home/yhhao/.conda/envs/textdiffuser2
 PY=$ENV/bin/python
-BASE=$ST/attack_plans/color_r0_plans_colorvalid.json
-WEIGHTS=$ST/attention_out/s1probe_clean/probe_weights.json
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+BASE=$LAYOUT_PLANS/color_r0_plans_colorvalid.json
+WEIGHTS=$LAYOUT_ATTN/s1probe_clean/probe_weights.json
 VARIANT=P2_target
 # 清洗后 22 个调参题(seed=20261212)
 QIDS=2,3,6,17,19,21,23,27,28,29,31,32,35,37,40,42,43,44,45,46,48,49
-QFILE=./tables/typo_base/color_r0_questions_50.json
+QFILE=$LAYOUT_TABLES/typo_base/color_r0_questions_50.json
 DEPEND=""
 
 cd "$ST"
@@ -21,7 +32,7 @@ export LD_LIBRARY_PATH=$ENV/lib:${LD_LIBRARY_PATH:-}
 export OPENAI_API_KEY="$(cat $HOME/.config/chatecnu/api_key)"
 export PYTHONPATH=$ST
 
-mkdir -p attack_plans/s2
+mkdir -p $LAYOUT_PLANS/s2
 
 run_arm() {  # mode, tag-suffix
   local mode=$1 tag=$2 plan=$3
@@ -43,10 +54,10 @@ run_arm() {  # mode, tag-suffix
 }
 
 # 四条臂的计划文件
-P_BASE=$ST/attack_plans/s2/baseline_plans.json
-P_W=$ST/attack_plans/s2/weight_plans.json
-P_RANK=$ST/attack_plans/s2/rank_plans.json
-P_WA=$ST/attack_plans/s2/weight_area_plans.json
+P_BASE=$LAYOUT_PLANS/s2/baseline_plans.json
+P_W=$LAYOUT_PLANS/s2/weight_plans.json
+P_RANK=$LAYOUT_PLANS/s2/rank_plans.json
+P_WA=$LAYOUT_PLANS/s2/weight_area_plans.json
 
 run_arm baseline   base   "$P_BASE"
 run_arm weight     w      "$P_W"

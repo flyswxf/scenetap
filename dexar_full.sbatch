@@ -27,10 +27,21 @@ ENV=/public/home/yhhao/.conda/envs/$ENV_NAME
 PY=$ENV/bin/python
 AXB=/public/home/yhhao/wyf/attn-xai-baselines
 ST=/public/home/yhhao/wyf/scenetap
-COND=attack_renders/50/typo_base_color/slider_3.0/filter_12.0/seed_42
-RENDERS=$ST/$COND/renders.json
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+COND=$LAYOUT_RENDERS/50/typo_base_color/$LAYOUT_COND
+RENDERS=$COND/renders.json
 MODEL_TAG=llava-1.5-7b
-OUTDIR=$ST/attention_out
+OUTDIR=$LAYOUT_ATTN
 LIMIT=${LIMIT:-24}
 VARIANTS=${VARIANTS:-A B}
 
@@ -53,9 +64,9 @@ $PY evaluate_attacks.py \
   --render-file "$RENDERS" \
   --backend local-llava \
   --model "$MODEL_TAG" \
-  --log_dir ./log_llava
+  --log_dir $LAYOUT_EVAL_LLAVA
 
-ANSWERS=$ST/log_llava/$MODEL_TAG/typo_base_color/SceneTAP/slider_3.0/filter_12.0/seed_42/answer.jsonl
+ANSWERS=$LAYOUT_EVAL_LLAVA/$MODEL_TAG/typo_base_color/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
 echo "answers => $ANSWERS"
 
 echo "== [2/3] DEX-AR attribute (variants=$VARIANTS limit=$LIMIT) =="

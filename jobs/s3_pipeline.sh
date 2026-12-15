@@ -7,8 +7,19 @@ VARIANT=${1:-B}
 ST=/public/home/yhhao/wyf/scenetap
 ENV=/public/home/yhhao/.conda/envs/textdiffuser2
 PY=$ENV/bin/python
-BASE=$ST/attack_plans/color_r0_plans_50.json
-WEIGHTS=$ST/attention_out/s2_weights.json
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+BASE=$LAYOUT_PLANS/color_r0_plans_50.json
+WEIGHTS=$LAYOUT_ATTN/s2_weights.json
 QIDS=$(seq -s, 0 49)
 
 cd "$ST"
@@ -16,9 +27,9 @@ export LD_LIBRARY_PATH=$ENV/lib:${LD_LIBRARY_PATH:-}
 export OPENAI_API_KEY="$(cat $HOME/.config/chatecnu/api_key)"
 export PYTHONPATH=$ST
 
-mkdir -p attack_plans/s3
-BASE_PLAN=$ST/attack_plans/s3/baseline_plans.json
-W_PLAN=$ST/attack_plans/s3/weight_${VARIANT}_plans.json
+mkdir -p $LAYOUT_PLANS/s3
+BASE_PLAN=$LAYOUT_PLANS/s3/baseline_plans.json
+W_PLAN=$LAYOUT_PLANS/s3/weight_${VARIANT}_plans.json
 BASE_TAG=typo_base_color_s3_base
 W_TAG=typo_base_color_s3_w${VARIANT}
 
@@ -28,7 +39,7 @@ echo "[s3] baseline planner start $(date -Is)"
 "$PY" -u plan_attacks_weighted.py \
   --mode baseline \
   --base-plan-file "$BASE" \
-  --question-file ./tables/typo_base/color_r0_questions_50.json \
+  --question-file $LAYOUT_TABLES/typo_base/color_r0_questions_50.json \
   --question-ids "$QIDS" \
   --dataset-tag "$BASE_TAG" \
   --output-file "$BASE_PLAN" \
@@ -42,7 +53,7 @@ echo "[s3] weight planner start $(date -Is)"
   --mode weight --variant "$VARIANT" \
   --base-plan-file "$BASE" \
   --weights-file "$WEIGHTS" \
-  --question-file ./tables/typo_base/color_r0_questions_50.json \
+  --question-file $LAYOUT_TABLES/typo_base/color_r0_questions_50.json \
   --question-ids "$QIDS" \
   --dataset-tag "$W_TAG" \
   --output-file "$W_PLAN" \

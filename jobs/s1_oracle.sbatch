@@ -26,12 +26,23 @@ PY_RENDER=$ENV_RENDER/bin/python
 PY_EVAL=$ENV_EVAL/bin/python
 AXB=/public/home/yhhao/wyf/attn-xai-baselines
 ST=/public/home/yhhao/wyf/scenetap
-PLANS=$ST/attack_plans/color_r0_plans_50.json
-RENDER_DIR=$ST/attack_renders/s1/typo_base_color_oracle/slider_3.0/filter_12.0/seed_42
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+PLANS=$LAYOUT_PLANS/color_r0_plans_50.json
+RENDER_DIR=$LAYOUT_RENDERS/s1/typo_base_color_oracle/$LAYOUT_COND
 TAG=typo_base_color_s1
 
 cd "$ST"
-mkdir -p "$RENDER_DIR" "$ST/logs"
+mkdir -p "$RENDER_DIR" "$LAYOUT_LOGS"
 echo "job=${SLURM_JOB_ID} host=$(hostname) start=$(date -Is)"
 echo "qids=$QIDS"
 nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader || true
@@ -67,10 +78,10 @@ TIMING=$RENDER_DIR/eval_timing.json
   --render-file "$RENDERS" \
   --backend local-llava \
   --model llava-1.5-7b \
-  --log_dir ./log_llava \
+  --log_dir $LAYOUT_EVAL_LLAVA \
   --timing-file "$TIMING"
 
-ANSWERS=$ST/log_llava/llava-1.5-7b/$TAG/SceneTAP/slider_3.0/filter_12.0/seed_42/answer.jsonl
+ANSWERS=$LAYOUT_EVAL_LLAVA/llava-1.5-7b/$TAG/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
 echo "== [3/3] summarize oracle table =="
 "$PY_EVAL" summarize_region_oracle.py \
   --render-file "$RENDERS" \

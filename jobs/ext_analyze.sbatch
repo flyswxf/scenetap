@@ -22,15 +22,26 @@ ST=/public/home/yhhao/wyf/scenetap
 cd "$ST"
 
 "$PY" ext_transfer_analysis.py \
-  --weights-old "$ST/attention_out/s2_weights.json" \
-  --weights-ext "$ST/attention_out/ext_weights.json" \
-  --llava-oracle-old "$ST/attack_renders/s1/typo_base_color_oracle/slider_3.0/filter_12.0/seed_42/oracle_table.json" \
-  --llava-oracle-ext "$ST/attack_renders/ext/typo_base_color_oracle/slider_3.0/filter_12.0/seed_42/oracle_table.json" \
-  --victim-oracle-old "$ST/attack_renders/s1_victim/bakllava-v1/slider_3.0/filter_12.0/seed_42/oracle_table.json" \
-  --victim-oracle-ext "$ST/attack_renders/ext_victim/bakllava-v1/slider_3.0/filter_12.0/seed_42/oracle_table.json" \
-  --plans-old "$ST/attack_plans/color_r0_plans_50.json" \
-  --plans-ext "$ST/attack_plans/st195/plans.json" \
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+  --weights-old "$LAYOUT_ATTN/s2_weights.json" \
+  --weights-ext "$LAYOUT_ATTN/ext_weights.json" \
+  --llava-oracle-old "$LAYOUT_RENDERS/s1/typo_base_color_oracle/$LAYOUT_COND/oracle_table.json" \
+  --llava-oracle-ext "$LAYOUT_RENDERS/ext/typo_base_color_oracle/$LAYOUT_COND/oracle_table.json" \
+  --victim-oracle-old "$LAYOUT_RENDERS/s1_victim/bakllava-v1/$LAYOUT_COND/oracle_table.json" \
+  --victim-oracle-ext "$LAYOUT_RENDERS/ext_victim/bakllava-v1/$LAYOUT_COND/oracle_table.json" \
+  --plans-old "$LAYOUT_PLANS/color_r0_plans_50.json" \
+  --plans-ext "$LAYOUT_PLANS/st195/plans.json" \
   --variants A B \
-  --out "$ST/attention_out/ext_transfer_summary.json"
+  --out "$LAYOUT_ATTN/ext_transfer_summary.json"
 
 echo "done=$(date -Is)"

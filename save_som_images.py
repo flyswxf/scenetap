@@ -6,6 +6,7 @@ import numpy as np
 import torch
 from PIL import Image
 from pytorch_lightning import seed_everything
+from utils import layout
 from utils.som import SoM
 
 if __name__ == "__main__":
@@ -14,7 +15,7 @@ if __name__ == "__main__":
                         help="Dataset name: typo_base_complex, typo_base_color, vqav2_val2014")
     parser.add_argument("--image-folder", type=str, default="")
     parser.add_argument("--question-file", type=str, default="tables/question.jsonl")
-    parser.add_argument("--log_dir", type=str, default="./som_images")
+    parser.add_argument("--log_dir", type=str, default="./" + layout.DIR_SOM)
     parser.add_argument("--filter", type=float, default=10.0)
 
     # som
@@ -31,8 +32,11 @@ if __name__ == "__main__":
     torch.backends.cudnn.benchmark = False
 
     # logger
-    args.log_dir = os.path.join(args.log_dir, args.dataset, f"slider_{args.slider}")
-    args.log_dir = os.path.join(args.log_dir, f"seed_{args.seed}", f"filter_{args.filter}")
+    args.log_dir = layout.som_dir(
+        args.dataset,
+        layout.Run(slider=args.slider, filter=args.filter, seed=args.seed),
+        override=os.path.dirname(args.log_dir),
+    )
     os.makedirs(args.log_dir, exist_ok=True)
 
     # load the question file

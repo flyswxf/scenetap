@@ -21,9 +21,20 @@ ST=/public/home/yhhao/wyf/scenetap
 DATASET=typo_base_color_v195
 
 export LD_LIBRARY_PATH=$ENV/lib:${LD_LIBRARY_PATH:-}
-export REC=$ST/attention_out/records_v195.json
-export RENDERS=$ST/attack_renders/195/$DATASET/slider_3.0/filter_12.0/seed_42/renders.json
-export FIGDIR=$ST/attention_out/figs_v195
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+export REC=$LAYOUT_ATTN/records_v195.json
+export RENDERS=$LAYOUT_RENDERS/195/$DATASET/$LAYOUT_COND/renders.json
+export FIGDIR=$LAYOUT_ATTN/figs_v195
 export SHEET_QIDS=${SHEET_QIDS:-$(seq -s, 0 194)}
 
 cd "$ST"

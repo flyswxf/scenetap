@@ -4,8 +4,19 @@ set -uo pipefail
 ST=/public/home/yhhao/wyf/scenetap
 ENV=/public/home/yhhao/.conda/envs/textdiffuser2
 PY=$ENV/bin/python
-SOM=$ST/som_images/typo_base_color_v195/slider_3.0/seed_42/filter_12.0
-PLANS=$ST/attack_plans/st195/plans.json
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+SOM=$LAYOUT_SOM/typo_base_color_v195/$LAYOUT_COND_SOM
+PLANS=$LAYOUT_PLANS/st195/plans.json
 TARGET=195
 cd "$ST"
 export LD_LIBRARY_PATH=$ENV/lib:${LD_LIBRARY_PATH:-}
@@ -26,13 +37,13 @@ done
 [ "$(som_n)" -lt $TARGET ] && { echo "[fail] SoM incomplete n=$(som_n)"; exit 1; }
 
 # 2) planner
-mkdir -p attack_plans/st195
+mkdir -p $LAYOUT_PLANS/st195
 echo "[phase2] planner start $(date -Is)"
 "$PY" -u plan_attacks.py \
   --dataset typo_base_color_v195 \
   --image-folder "/public/home/yhhao/wyf/Typographic Dataset v2/Typographic Dataset Base/color-r0" \
-  --question-file ./tables/typo_base/color_r0_questions.json \
-  --som-base-path ./som_images \
+  --question-file $LAYOUT_TABLES/typo_base/color_r0_questions.json \
+  --som-base-path $LAYOUT_SOM \
   --output-file "$PLANS" \
   --slider 3 --filter 12 --seed 42 \
   --planner-model ecnu-plus \

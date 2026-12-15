@@ -19,6 +19,8 @@ import os
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
+from utils import layout
+
 __all__ = [
     "ConditionKey",
     "Rectangle",
@@ -66,7 +68,9 @@ class ConditionKey:
         return (self.dataset, self.slider, self.filter, self.seed)
 
     def label(self) -> str:
-        return f"{self.dataset}/slider_{self.slider}/filter_{self.filter}/seed_{self.seed}"
+        run = layout.Run(dataset_tag=self.dataset, slider=self.slider,
+                         filter=self.filter, seed=self.seed)
+        return "{}/{}".format(self.dataset, run.cond())
 
 
 @dataclass(frozen=True)

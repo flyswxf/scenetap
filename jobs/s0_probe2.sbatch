@@ -26,12 +26,23 @@ ENV=/public/home/yhhao/.conda/envs/paa
 PY=$ENV/bin/python
 AXB=/public/home/yhhao/wyf/attn-xai-baselines
 ST=/public/home/yhhao/wyf/scenetap
-PLANS=$ST/attack_plans/color_r0_plans_50.json
-ORACLE=$ST/attack_renders/s1/typo_base_color_oracle/slider_3.0/filter_12.0/seed_42/oracle_table.json
-OUT=$ST/attention_out/s0probe
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+PLANS=$LAYOUT_PLANS/color_r0_plans_50.json
+ORACLE=$LAYOUT_RENDERS/s1/typo_base_color_oracle/$LAYOUT_COND/oracle_table.json
+OUT=$LAYOUT_ATTN/s0probe
 
 cd "$ST"
-mkdir -p "$OUT" "$ST/logs"
+mkdir -p "$OUT" "$LAYOUT_LOGS"
 echo "job=${SLURM_JOB_ID} host=$(hostname) start=$(date -Is) qids=$QIDS"
 nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader || echo '(no GPU on this node)'
 
@@ -83,7 +94,7 @@ echo "== [4/4] compare probes vs oracle =="
   --question-ids "$QIDS" \
   --weights "$OUT/probe_weights.json" \
   --som-numbers "$OUT/som_numbers.json" \
-  --anchor "$ST/attention_out/s2_weights.json" \
+  --anchor "$LAYOUT_ATTN/s2_weights.json" \
   --out "$OUT/summary.json"
 
 echo "records=$OUT/records.json"

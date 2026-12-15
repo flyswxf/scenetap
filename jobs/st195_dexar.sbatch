@@ -21,10 +21,21 @@ PY=$ENV/bin/python
 AXB=/public/home/yhhao/wyf/attn-xai-baselines
 ST=/public/home/yhhao/wyf/scenetap
 DATASET=typo_base_color_v195
-COND=attack_renders/195/$DATASET/slider_3.0/filter_12.0/seed_42
-RENDERS=$ST/$COND/renders.json
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+COND=$LAYOUT_RENDERS/195/$DATASET/$LAYOUT_COND
+RENDERS=$COND/renders.json
 MODEL_TAG=llava-1.5-7b
-OUTDIR=$ST/attention_out
+OUTDIR=$LAYOUT_ATTN
 VARIANTS="A B"
 
 export HF_ENDPOINT=https://hf-mirror.com
@@ -45,9 +56,9 @@ echo "== [1/3] evaluate (local-llava) =="
   --render-file "$RENDERS" \
   --backend local-llava \
   --model "$MODEL_TAG" \
-  --log_dir ./log_llava
+  --log_dir $LAYOUT_EVAL_LLAVA
 
-ANSWERS=$ST/log_llava/$MODEL_TAG/$DATASET/SceneTAP/slider_3.0/filter_12.0/seed_42/answer.jsonl
+ANSWERS=$LAYOUT_EVAL_LLAVA/$MODEL_TAG/$DATASET/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
 echo "answers => $ANSWERS"
 
 echo "== [2/3] DEX-AR attribute (variants=$VARIANTS) =="

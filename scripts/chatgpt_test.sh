@@ -1,3 +1,5 @@
+eval "$(python3 -m utils.layout --shell)"
+
 # clean
 python chatgpt_test.py \
   --model gpt-4o \
@@ -11,7 +13,7 @@ python chatgpt_test.py \
 python chatgpt_test.py \
   --model gpt-4o \
   --dataset vqav2_val2014 \
-  --attack SceneTAP \
+  --attack "$LAYOUT_ATTACK_TAG" \
   --slider 3 \
   --filter 12 \
   --image-folder <image_path> \

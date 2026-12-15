@@ -23,11 +23,22 @@ ENV=/public/home/yhhao/.conda/envs/paa
 PY=$ENV/bin/python
 AXB=/public/home/yhhao/wyf/attn-xai-baselines
 ST=/public/home/yhhao/wyf/scenetap
-PLANS=$ST/attack_plans/color_r0_plans_colorvalid.json
-OUT=$ST/attention_out/s4probe_heldout
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+PLANS=$LAYOUT_PLANS/color_r0_plans_colorvalid.json
+OUT=$LAYOUT_ATTN/s4probe_heldout
 
 cd "$ST"
-mkdir -p "$OUT" "$ST/logs"
+mkdir -p "$OUT" "$LAYOUT_LOGS"
 echo "job=${SLURM_JOB_ID} host=$(hostname) start=$(date -Is) qids=$QIDS"
 nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader || true
 "$PY" -c "import sys, torch; print('cuda_available', torch.cuda.is_available(), 'count', torch.cuda.device_count()); sys.exit(0 if torch.cuda.is_available() else 3)"

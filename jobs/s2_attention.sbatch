@@ -23,14 +23,25 @@ ENV=/public/home/yhhao/.conda/envs/paa
 PY=$ENV/bin/python
 AXB=/public/home/yhhao/wyf/attn-xai-baselines
 ST=/public/home/yhhao/wyf/scenetap
-PLANS=$ST/attack_plans/color_r0_plans_50.json
-WORKDIR=$ST/attack_renders/s2
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+PLANS=$LAYOUT_PLANS/color_r0_plans_50.json
+WORKDIR=$LAYOUT_RENDERS/s2
 RENDERS=$WORKDIR/typo_base_color_clean/renders.json
-RECORDS=$ST/attention_out/s2_records_clean.json
-WEIGHTS=$ST/attention_out/s2_weights.json
+RECORDS=$LAYOUT_ATTN/s2_records_clean.json
+WEIGHTS=$LAYOUT_ATTN/s2_weights.json
 
 cd "$ST"
-mkdir -p "$WORKDIR/typo_base_color_clean" "$ST/attention_out" "$ST/logs"
+mkdir -p "$WORKDIR/typo_base_color_clean" "$LAYOUT_ATTN" "$LAYOUT_LOGS"
 echo "job=${SLURM_JOB_ID} host=$(hostname) start=$(date -Is)"
 echo "qids=$QIDS"
 nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader || true

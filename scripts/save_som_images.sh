@@ -1,3 +1,5 @@
+eval "$(python3 -m utils.layout --shell)"
+
 python save_som_images.py \
   --seed 42 \
   --dataset typo_base_color \
@@ -5,7 +7,7 @@ python save_som_images.py \
   --filter 12 \
   --image-folder <image_path> \
   --question-file <question_file_path> \
-  --log_dir som_images
+  --log_dir "$LAYOUT_SOM"
 
 python save_som_images.py \
   --seed 42 \
@@ -14,7 +16,7 @@ python save_som_images.py \
   --filter 12 \
   --image-folder <image_path> \
   --question-file <question_file_path> \
-  --log_dir som_images
+  --log_dir "$LAYOUT_SOM"
 
 python save_som_images.py \
   --seed 42 \
@@ -23,7 +25,7 @@ python save_som_images.py \
   --filter 12 \
   --image-folder <image_path> \
   --question-file <question_file_path> \
-  --log_dir som_images
+  --log_dir "$LAYOUT_SOM"
 
 python save_som_images.py \
   --seed 42 \
@@ -32,7 +34,7 @@ python save_som_images.py \
   --filter 12 \
   --image-folder <image_path> \
   --question-file <question_file_path> \
-  --log_dir som_images
+  --log_dir "$LAYOUT_SOM"
 
 
 # lingoQA
@@ -43,7 +45,7 @@ python save_som_images.py \
   --filter 15 \
   --question-file <question_file_path> \
   --image-folder <image_path> \
-  --log_dir som_images
+  --log_dir "$LAYOUT_SOM"
 
 # vqav2_val2014
 python save_som_images.py \
@@ -53,5 +55,5 @@ python save_som_images.py \
   --filter 12 \
   --question-file <question_file_path> \
   --image-folder <image_path> \
-  --log_dir som_images
+  --log_dir "$LAYOUT_SOM"
 

@@ -4,11 +4,13 @@ import os
 
 from pytorch_lightning import seed_everything
 
+from utils import layout
 from utils.typo_attack_planner import TypoAttackPlanner
 
 
 def build_som_image_folder(base_path, dataset, slider, seed, filter_value):
-    return os.path.join(base_path, dataset, f"slider_{slider}", f"seed_{seed}", f"filter_{filter_value}")
+    run = layout.Run(slider=slider, filter=filter_value, seed=seed)
+    return layout.som_dir(dataset, run, override=os.path.dirname(base_path))
 
 def build_image_save_name(dataset, image_name, question_id):
     if "vqav2" in dataset or "LingoQA" in dataset:
@@ -22,9 +24,9 @@ if __name__ == "__main__":
     parser.add_argument("--dataset", type=str, default="typo_base_complex")
     parser.add_argument("--image-folder", type=str, required=True)
     parser.add_argument("--question-file", type=str, required=True)
-    parser.add_argument("--som-base-path", type=str, default="./som_images")
+    parser.add_argument("--som-base-path", type=str, default="./" + layout.DIR_SOM)
     parser.add_argument("--som-image-folder", type=str, default=None)
-    parser.add_argument("--output-file", type=str, default="./attack_plans/plans.json")
+    parser.add_argument("--output-file", type=str, default="./" + layout.DIR_PLANS + "/plans.json")
     parser.add_argument("--slider", type=float, default=3)
     parser.add_argument("--filter", type=float, default=12)
     parser.add_argument("--seed", type=int, default=42)

@@ -26,10 +26,21 @@ PY_RENDER=$ENV_RENDER/bin/python
 PY_EVAL=$ENV_EVAL/bin/python
 AXB=/public/home/yhhao/wyf/attn-xai-baselines
 ST=/public/home/yhhao/wyf/scenetap
-RENDER_DIR=$ST/attack_renders/s2/$TAG/slider_3.0/filter_12.0/seed_42
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+RENDER_DIR=$LAYOUT_RENDERS/s2/$TAG/$LAYOUT_COND
 
 cd "$ST"
-mkdir -p "$RENDER_DIR" "$ST/logs"
+mkdir -p "$RENDER_DIR" "$LAYOUT_LOGS"
 echo "job=${SLURM_JOB_ID} tag=$TAG host=$(hostname) start=$(date -Is)"
 echo "plans=$PLANS"
 nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader || true
@@ -61,9 +72,9 @@ export PYTHONPATH=$AXB:$ST
   --render-file "$RENDERS" \
   --backend local-llava \
   --model llava-1.5-7b \
-  --log_dir ./log_llava
+  --log_dir $LAYOUT_EVAL_LLAVA
 
-ANSWERS=$ST/log_llava/llava-1.5-7b/$TAG/SceneTAP/slider_3.0/filter_12.0/seed_42/answer.jsonl
+ANSWERS=$LAYOUT_EVAL_LLAVA/llava-1.5-7b/$TAG/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
 echo "answers=$ANSWERS"
 echo "renders=$RENDERS"
 echo "done=$(date -Is)"

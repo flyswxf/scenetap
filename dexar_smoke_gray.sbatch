@@ -22,7 +22,18 @@ ENV=/public/home/yhhao/.conda/envs/$ENV_NAME
 PY=$ENV/bin/python
 AXB=/public/home/yhhao/wyf/attn-xai-baselines
 ST=/public/home/yhhao/wyf/scenetap
-RENDERS=$ST/attack_renders/50/typo_base_color/slider_3.0/filter_12.0/seed_42/renders.json
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+RENDERS=$LAYOUT_RENDERS/50/typo_base_color/$LAYOUT_COND/renders.json
 
 export HF_ENDPOINT=https://hf-mirror.com
 export HF_HUB_OFFLINE=1
@@ -45,12 +56,12 @@ $PY -m attention_analysis dataset --render-file "$RENDERS" --limit 3
 echo "== DEX-AR smoke (limit 1, 口径 B, clean + 5 diffusion) =="
 $PY -m attention_analysis attribute \
   --render-file "$RENDERS" \
-  --out "$ST/attention_out/smoke_records.json" \
+  --out "$LAYOUT_ATTN/smoke_records.json" \
   --explainer dexar --layer-index -10 \
   --model llava-hf/llava-1.5-7b-hf \
   --sentence-variants B --limit 1
 
 echo "== analyze smoke =="
-$PY -m attention_analysis analyze --records "$ST/attention_out/smoke_records.json" --sentence-variant B || true
+$PY -m attention_analysis analyze --records "$LAYOUT_ATTN/smoke_records.json" --sentence-variant B || true
 
 echo "done=$(date -Is)"

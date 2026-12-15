@@ -5,10 +5,13 @@ import os
 from PIL import Image
 from pytorch_lightning import seed_everything
 
+from utils import layout
 from utils.typo_attack_planner import TypoAttackPlanner
 
 def default_render_dir(base_dir, dataset, slider, filter_value, seed):
-    render_dir = os.path.join(base_dir, dataset, f"slider_{slider}", f"filter_{filter_value}", f"seed_{seed}")
+    run = layout.Run(bucket=None, dataset_tag=dataset, slider=slider,
+                     filter=filter_value, seed=seed)
+    render_dir = layout.renders_dir(run, override=os.path.dirname(base_dir))
     os.makedirs(render_dir, exist_ok=True)
     return render_dir
 
@@ -22,7 +25,7 @@ if __name__ == "__main__":
     parser.add_argument("--plan-file", type=str, required=True)
     parser.add_argument("--image-folder", type=str, default=None)
     parser.add_argument("--render-dir", type=str, default=None)
-    parser.add_argument("--render-base-dir", type=str, default="./attack_renders")
+    parser.add_argument("--render-base-dir", type=str, default="./" + layout.DIR_RENDERS)
     parser.add_argument("--scale-factor", type=float, default=2.0)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--resume", action="store_true")

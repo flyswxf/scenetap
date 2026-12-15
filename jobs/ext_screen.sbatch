@@ -24,15 +24,26 @@ ENV=/public/home/yhhao/.conda/envs/paa
 PY=$ENV/bin/python
 AXB=/public/home/yhhao/wyf/attn-xai-baselines
 ST=/public/home/yhhao/wyf/scenetap
-PLANS=$ST/attack_plans/st195/plans.json
-WORKDIR=$ST/attack_renders/ext
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+PLANS=$LAYOUT_PLANS/st195/plans.json
+WORKDIR=$LAYOUT_RENDERS/ext
 RENDERS=$WORKDIR/typo_base_color_extclean/renders.json
-RECORDS=$ST/attention_out/ext_records_clean.json
-WEIGHTS=$ST/attention_out/ext_weights.json
-NONDEGEN=$ST/attention_out/ext_nondegen_qids.txt
+RECORDS=$LAYOUT_ATTN/ext_records_clean.json
+WEIGHTS=$LAYOUT_ATTN/ext_weights.json
+NONDEGEN=$LAYOUT_ATTN/ext_nondegen_qids.txt
 
 cd "$ST"
-mkdir -p "$WORKDIR/typo_base_color_extclean" "$ST/attention_out" "$ST/logs"
+mkdir -p "$WORKDIR/typo_base_color_extclean" "$LAYOUT_ATTN" "$LAYOUT_LOGS"
 echo "job=${SLURM_JOB_ID} host=$(hostname) start=$(date -Is)"
 echo "qids=$QIDS"
 nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader || true

@@ -29,20 +29,31 @@ ENV_EVAL=/public/home/yhhao/.conda/envs/paa
 PY_EVAL=$ENV_EVAL/bin/python
 AXB=/public/home/yhhao/wyf/attn-xai-baselines
 ST=/public/home/yhhao/wyf/scenetap
-LOG_DIR=$ST/log_victim
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+LOG_DIR=$LAYOUT_EVAL_VICTIM
 
 case "$STAGE" in
   s1)
     DS=typo_base_color_s1
-    SRC=$ST/attack_renders/s1/typo_base_color_oracle
+    SRC=$LAYOUT_RENDERS/s1/typo_base_color_oracle
     ;;
   ext)
     DS=typo_base_color_ext
-    SRC=$ST/attack_renders/ext/typo_base_color_oracle
+    SRC=$LAYOUT_RENDERS/ext/typo_base_color_oracle
     ;;
   ext2)
     DS=typo_base_color_ext2
-    SRC=$ST/attack_renders/ext2/typo_base_color_oracle
+    SRC=$LAYOUT_RENDERS/ext2/typo_base_color_oracle
     ;;
   *)
     echo "unknown stage: $STAGE (use s1, ext or ext2)"
@@ -50,12 +61,12 @@ case "$STAGE" in
     ;;
 esac
 
-RENDERS=$SRC/slider_3.0/filter_12.0/seed_42/renders.json
-OUT_DIR=$ST/attack_renders/${STAGE}_victim/$VTAG/slider_3.0/filter_12.0/seed_42
-ANSWERS=$LOG_DIR/$VTAG/$DS/SceneTAP/slider_3.0/filter_12.0/seed_42/answer.jsonl
+RENDERS=$SRC/$LAYOUT_COND/renders.json
+OUT_DIR=$LAYOUT_RENDERS/${STAGE}_victim/$VTAG/$LAYOUT_COND
+ANSWERS=$LOG_DIR/$VTAG/$DS/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
 
 cd "$ST"
-mkdir -p "$OUT_DIR" "$ST/logs"
+mkdir -p "$OUT_DIR" "$LAYOUT_LOGS"
 echo "job=${SLURM_JOB_ID} host=$(hostname) start=$(date -Is)"
 echo "stage=$STAGE victim=$VTAG model=$MODEL dataset=$DS qids=${QIDS:-all}"
 nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader || true

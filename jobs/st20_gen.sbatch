@@ -19,8 +19,19 @@ set -euo pipefail
 ENV=/public/home/yhhao/.conda/envs/textdiffuser2
 PY=$ENV/bin/python
 ST=/public/home/yhhao/wyf/scenetap
-RENDER_DIR=$ST/attack_renders/20/typo_base_color_v20/slider_3.0/filter_12.0/seed_42
-PLANS=$ST/attack_plans/st20/plans.json
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+RENDER_DIR=$LAYOUT_RENDERS/20/typo_base_color_v20/$LAYOUT_COND
+PLANS=$LAYOUT_PLANS/st20/plans.json
 
 export HF_ENDPOINT=https://hf-mirror.com
 export HF_HUB_OFFLINE=1

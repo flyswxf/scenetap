@@ -25,17 +25,28 @@ ENV_EVAL=/public/home/yhhao/.conda/envs/paa
 PY_EVAL=$ENV_EVAL/bin/python
 AXB=/public/home/yhhao/wyf/attn-xai-baselines
 ST=/public/home/yhhao/wyf/scenetap
-R_BASE=$ST/attack_renders/s3/typo_base_color_s3_base/slider_3.0/filter_12.0/seed_42/renders.json
-R_WB=$ST/attack_renders/s3/typo_base_color_s3_wB/slider_3.0/filter_12.0/seed_42/renders.json
-P_BASE=$ST/attack_plans/s3/baseline_plans.json
-P_WB=$ST/attack_plans/s3/weight_B_plans.json
-W=$ST/attention_out/s2_weights.json
-S1_TABLE=$ST/attack_renders/s1_victim/$VTAG/slider_3.0/filter_12.0/seed_42/oracle_table.json
-LOG_DIR=$ST/log_victim
-OUT=$ST/attention_out/transfer_${VTAG}_summary_B.json
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+R_BASE=$LAYOUT_RENDERS/s3/typo_base_color_s3_base/$LAYOUT_COND/renders.json
+R_WB=$LAYOUT_RENDERS/s3/typo_base_color_s3_wB/$LAYOUT_COND/renders.json
+P_BASE=$LAYOUT_PLANS/s3/baseline_plans.json
+P_WB=$LAYOUT_PLANS/s3/weight_B_plans.json
+W=$LAYOUT_ATTN/s2_weights.json
+S1_TABLE=$LAYOUT_RENDERS/s1_victim/$VTAG/$LAYOUT_COND/oracle_table.json
+LOG_DIR=$LAYOUT_EVAL_VICTIM
+OUT=$LAYOUT_ATTN/transfer_${VTAG}_summary_B.json
 
 cd "$ST"
-mkdir -p "$ST/logs"
+mkdir -p "$LAYOUT_LOGS"
 echo "job=${SLURM_JOB_ID} host=$(hostname) start=$(date -Is) victim=$VICTIM tag=$VTAG"
 nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader || true
 
@@ -69,8 +80,8 @@ echo "== [2/3] evaluate weight-B arm (victim=$VTAG) =="
   --model "$VTAG" \
   --log_dir "$LOG_DIR"
 
-A_BASE=$LOG_DIR/$VTAG/typo_base_color_s3_base/SceneTAP/slider_3.0/filter_12.0/seed_42/answer.jsonl
-A_WB=$LOG_DIR/$VTAG/typo_base_color_s3_wB/SceneTAP/slider_3.0/filter_12.0/seed_42/answer.jsonl
+A_BASE=$LOG_DIR/$VTAG/typo_base_color_s3_base/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
+A_WB=$LOG_DIR/$VTAG/typo_base_color_s3_wB/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
 test -f "$A_BASE" || { echo "missing answers: $A_BASE"; exit 1; }
 test -f "$A_WB" || { echo "missing answers: $A_WB"; exit 1; }
 

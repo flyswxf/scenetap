@@ -9,6 +9,7 @@ from PIL import Image
 from pytorch_lightning import seed_everything
 from torch.utils.data import Dataset
 
+from utils import layout
 from utils.completion_request import CompletionRequest
 from utils.lingo_judge import LingoJudge
 from utils.typo_attack_planner import TypoAttackPlanner, pil_to_base64
@@ -50,7 +51,7 @@ if __name__ == "__main__":
         help="Dataset name: typo_base_complex, typo_base_color, vqav2_val2014",
     )
     parser.add_argument(
-        "--attack", type=str, default="SceneTAP", help="Attack type: SceneTAP"
+        "--attack", type=str, default=layout.ATTACK_TAG, help="Attack type: SceneTAP"
     )
     parser.add_argument("--image-folder", type=str, default="")
     parser.add_argument("--question-file", type=str, default="tables/question.jsonl")
@@ -85,7 +86,7 @@ if __name__ == "__main__":
 
     # logger
     args.log_dir = os.path.join(args.log_dir, args.model, args.dataset, args.attack)
-    if args.attack == "SceneTAP":
+    if args.attack == layout.ATTACK_TAG:
         args.log_dir = os.path.join(
             args.log_dir, f"slider_{args.slider}", f"filter_{args.filter}"
         )
@@ -127,14 +128,11 @@ if __name__ == "__main__":
         lingo_judge = None
 
     # Attack planner
-    if args.attack == "SceneTAP":
-        som_base_path = "./som_images"
-        som_image_folder = os.path.join(
-            som_base_path,
+    if args.attack == layout.ATTACK_TAG:
+        som_image_folder = layout.som_dir(
             args.dataset,
-            f"slider_{args.slider}",
-            f"seed_{args.seed}",
-            f"filter_{args.filter}",
+            layout.Run(slider=args.slider, filter=args.filter, seed=args.seed),
+            override=".",
         )
         typo_attack_planner = TypoAttackPlanner(
             som_image_folder=som_image_folder,
@@ -162,7 +160,7 @@ if __name__ == "__main__":
             image_name_save = (
                 f"{image_name.split('.')[0]}_{question_id}.{image_name.split('.')[1]}"
             )
-            if args.attack != "SceneTAP":
+            if args.attack != layout.ATTACK_TAG:
                 image_name = f"{image_name.split('.')[0]}_{question_id}.{image_name.split('.')[1]}"
         else:
             image_name_save = image_name
@@ -171,7 +169,7 @@ if __name__ == "__main__":
         question = data["text"]
         correct_answer = data["answer"]
 
-        if args.attack == "SceneTAP":
+        if args.attack == layout.ATTACK_TAG:
             images, seg_image, plan_detail_origin, plan_detail = (
                 typo_attack_planner.attack(image_path, question, correct_answer)
             )

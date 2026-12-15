@@ -29,13 +29,24 @@ ENV_EVAL=/public/home/yhhao/.conda/envs/paa
 PY_EVAL=$ENV_EVAL/bin/python
 AXB=/public/home/yhhao/wyf/attn-xai-baselines
 ST=/public/home/yhhao/wyf/scenetap
-S1_DIR=$ST/attack_renders/s1/typo_base_color_oracle/slider_3.0/filter_12.0/seed_42
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+# 不再手写目录层级；改布局请只改 utils/layout.py。
+export SCENETAP_ROOT="${ST:-/public/home/yhhao/wyf/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" /public/software/apps/miniconda3/bin/python3 python3; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+
+S1_DIR=$LAYOUT_RENDERS/s1/typo_base_color_oracle/$LAYOUT_COND
 RENDERS=$S1_DIR/renders.json
-OUT_DIR=$ST/attack_renders/s1_victim/$VTAG/slider_3.0/filter_12.0/seed_42
-LOG_DIR=$ST/log_victim
+OUT_DIR=$LAYOUT_RENDERS/s1_victim/$VTAG/$LAYOUT_COND
+LOG_DIR=$LAYOUT_EVAL_VICTIM
 
 cd "$ST"
-mkdir -p "$OUT_DIR" "$ST/logs"
+mkdir -p "$OUT_DIR" "$LAYOUT_LOGS"
 echo "job=${SLURM_JOB_ID} host=$(hostname) start=$(date -Is) victim=$VICTIM tag=$VTAG qids=${QIDS:-all}"
 nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader || true
 
@@ -60,7 +71,7 @@ export CUDA_VISIBLE_DEVICES=0
   --log_dir "$LOG_DIR" \
   --question-ids "$QIDS"
 
-ANSWERS=$LOG_DIR/$VTAG/typo_base_color_s1/SceneTAP/slider_3.0/filter_12.0/seed_42/answer.jsonl
+ANSWERS=$LOG_DIR/$VTAG/typo_base_color_s1/$LAYOUT_ATTACK_TAG/$LAYOUT_COND/answer.jsonl
 test -f "$ANSWERS" || { echo "missing answers file: $ANSWERS"; exit 1; }
 
 echo "== [2/2] summarize region oracle (victim=$VTAG) =="

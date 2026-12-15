@@ -6,6 +6,7 @@ import time
 
 from PIL import Image
 
+from utils import layout
 from utils.utils import is_correct_answer
 
 
@@ -51,9 +52,12 @@ if __name__ == "__main__":
     records = render_payload["records"]
     dataset = meta["dataset"]
 
-    log_dir = os.path.join(args.log_dir, args.model, dataset, "SceneTAP")
-    log_dir = os.path.join(log_dir, f"slider_{meta['slider']}", f"filter_{meta['filter']}")
-    log_dir = os.path.join(log_dir, f"seed_{meta['seed']}")
+    log_dir = layout.eval_dir_under(
+        args.log_dir,
+        args.model,
+        dataset,
+        layout.Run(slider=meta["slider"], filter=meta["filter"], seed=meta["seed"]),
+    )
     os.makedirs(log_dir, exist_ok=True)
 
     logger = logging.getLogger("evaluate_attacks")

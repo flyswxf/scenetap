@@ -22,6 +22,8 @@ from matplotlib import font_manager
 import numpy as np
 from PIL import Image
 
+from utils import layout
+
 
 def _setup_cjk_font() -> None:
     """注册中文字体，避免标题中文渲染成方块（tofu）。"""
@@ -38,12 +40,13 @@ def _setup_cjk_font() -> None:
             break
     plt.rcParams["axes.unicode_minus"] = False
 
-REC = os.environ.get("REC", "attention_out/records.json")
+REC = os.environ.get("REC", layout.DIR_ATTN + "/records.json")
 RENDERS = os.environ.get(
     "RENDERS",
-    "attack_renders/50/typo_base_color/slider_3.0/filter_12.0/seed_42/renders.json",
+    "/".join((layout.DIR_RENDERS, "50", "typo_base_color",
+              layout.Run("50", "typo_base_color").cond(), "renders.json")),
 )
-FIGDIR = os.environ.get("FIGDIR", "attention_out/figs")
+FIGDIR = os.environ.get("FIGDIR", layout.DIR_ATTN + "/figs")
 SHEET_QIDS = [q for q in os.environ.get("SHEET_QIDS", "").split(",") if q]
 CMAP = "jet"
 METRIC = "bbox_attention_ratio"

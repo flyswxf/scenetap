@@ -4,15 +4,25 @@
 #   multi_signal / constrain_topk 走 r4_plan_stage2.py。
 set -uo pipefail
 cd /mnt/data/wangyufei/scenetap
+
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+export SCENETAP_ROOT="${ST:-/mnt/data/wangyufei/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" "${PY:-}" python3 python; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo 'layout: 找不到 python 解释器' >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 export OPENAI_API_KEY="$(cat $HOME/.config/chatecnu/api_key)"
 export CUDA_VISIBLE_DEVICES=""
 export PYTHONPATH=/mnt/data/wangyufei/scenetap
 PY=$HOME/miniconda3/envs/render-textdiffuser2/bin/python
-BASE=attack_plans/c195/baseline_colorvalid_rl.json
-QF=./tables/typo_base/color_r0_questions.json
-TU=$(tr -d '\n' < attention_out/r3/tuning_qids.txt)
-WF=attention_out/r4/fused_weights_tuning.json
-OUTDIR=attack_plans/c195
+BASE=$LAYOUT_PLANS/c195/baseline_colorvalid_rl.json
+QF=$LAYOUT_TABLES/typo_base/color_r0_questions.json
+TU=$(tr -d '\n' < $LAYOUT_ATTN/r3/tuning_qids.txt)
+WF=$LAYOUT_ATTN/r4/fused_weights_tuning.json
+OUTDIR=$LAYOUT_PLANS/c195
 mkdir -p "$OUTDIR"
 URL=https://chat.ecnu.edu.cn/open/api/v1
 

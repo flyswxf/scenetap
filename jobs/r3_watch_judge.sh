@@ -4,8 +4,18 @@
 # 用法: bash jobs/r3_watch_judge.sh
 set -uo pipefail
 ST=/mnt/data/wangyufei/scenetap
-ANS=$ST/eval/llava-1.5-7b
-SUF=SceneTAP/slider_3.0/filter_12.0/seed_42/answer.jsonl
+
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+export SCENETAP_ROOT="${ST:-/mnt/data/wangyufei/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" "${PY:-}" python3 python; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo 'layout: 找不到 python 解释器' >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+ANS=$LAYOUT_EVAL/llava-1.5-7b
+SUF=$LAYOUT_COND/answer.jsonl
 cd "$ST"
 echo "judge-watch start $(date -Is)"
 T0=$(date +%s)

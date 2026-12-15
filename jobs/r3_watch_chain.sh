@@ -5,8 +5,18 @@
 # 用法: bash jobs/r3_watch_chain.sh
 set -uo pipefail
 ST=/mnt/data/wangyufei/scenetap
-TABLE=$ST/attack_renders/c195/r3_oracle/slider_3.0/filter_12.0/seed_42/oracle_table.json
-PLANDIR=$ST/attack_plans/c195
+
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+export SCENETAP_ROOT="${ST:-/mnt/data/wangyufei/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" "${PY:-}" python3 python; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo 'layout: 找不到 python 解释器' >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+TABLE=$LAYOUT_RENDERS/c195/r3_oracle/$LAYOUT_COND/oracle_table.json
+PLANDIR=$LAYOUT_PLANS/c195
 cd "$ST"
 echo "watch start $(date -Is); waiting for $TABLE"
 T0=$(date +%s)
@@ -30,7 +40,7 @@ exp = {
   "r3_heldout_baseline.json": 87,
   "r3_heldout_rank.json": 87,
 }
-base = "/mnt/data/wangyufei/scenetap/attack_plans/c195/"
+base = "$LAYOUT_PLANS/c195/"
 bad = []
 for f, n in exp.items():
     try:

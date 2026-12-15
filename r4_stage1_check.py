@@ -1,11 +1,14 @@
 import json, random
 import numpy as np
+import os
 ST="/mnt/data/wangyufei/scenetap"
-OR=ST+"/attack_renders/r3_oracle/slider_3.0/filter_12.0/seed_42/oracle_table.json"
-WP=ST+"/attention_out/r3/tuning/probe_weights.json"
+os.environ.setdefault("SCENETAP_ROOT", ST)
+from utils import layout as _L
+OR=_L.renders_dir(_L.Run("c195", "r3_oracle"))+"/oracle_table.json"
+WP=_L.attn_dir("r3", "tuning", "probe_weights.json")
 oracle={str(k):v for k,v in json.load(open(OR,encoding="utf-8"))["per_question"].items()}
 W=json.load(open(WP,encoding="utf-8"))["per_question"]
-txt=open(ST+"/attention_out/r3/tuning_qids.txt",encoding="utf-8").read()
+txt=open(_L.attn_dir("r3", "tuning_qids.txt"),encoding="utf-8").read()
 qids=[x.strip() for x in txt.replace("\n",",").split(",") if x.strip()]
 del txt
 

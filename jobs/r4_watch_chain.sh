@@ -2,7 +2,17 @@
 # 第 4 轮看护: 等 3 个 planner 臂计划齐备(各 88 条), 再自动接上渲染复评。
 set -uo pipefail
 ST=/mnt/data/wangyufei/scenetap
-PLANDIR=$ST/attack_plans/c195
+
+# 产物路径统一从 utils/layout.py 派生（见 docs/adr/0001-产物路径单一派生模块.md）。
+export SCENETAP_ROOT="${ST:-/mnt/data/wangyufei/scenetap}"
+for LAYOUT_PY in "${PY_EVAL:-}" "${PY_RENDER:-}" "${PY:-}" python3 python; do
+  [ -n "$LAYOUT_PY" ] || continue
+  command -v "$LAYOUT_PY" >/dev/null 2>&1 && break
+  LAYOUT_PY=""
+done
+[ -n "$LAYOUT_PY" ] || { echo 'layout: 找不到 python 解释器' >&2; exit 1; }
+eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
+PLANDIR=$LAYOUT_PLANS/c195
 cd "$ST"
 echo "watch start $(date -Is); waiting for planners to finish"
 T0=$(date +%s)
@@ -19,7 +29,7 @@ exp = {
   "r4_tuning_multi_signal.json": 88,
   "r4_tuning_constrain_topk.json": 88,
 }
-base = "/mnt/data/wangyufei/scenetap/attack_plans/c195/"
+base = "$LAYOUT_PLANS/c195/"
 bad = []
 for f, n in exp.items():
     try:

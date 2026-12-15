@@ -40,8 +40,12 @@ case "$STAGE" in
     DS=typo_base_color_ext
     SRC=$ST/attack_renders/ext/typo_base_color_oracle
     ;;
+  ext2)
+    DS=typo_base_color_ext2
+    SRC=$ST/attack_renders/ext2/typo_base_color_oracle
+    ;;
   *)
-    echo "unknown stage: $STAGE (use s1 or ext)"
+    echo "unknown stage: $STAGE (use s1, ext or ext2)"
     exit 1
     ;;
 esac

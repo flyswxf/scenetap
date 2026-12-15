@@ -97,7 +97,12 @@ def find_text_region(
     h = bottom - top
 
     # Get the text size (width and height)
-    text_width, text_height = font.getsize(text)
+    try:
+        text_width, text_height = font.getsize(text)  # Pillow < 10
+    except AttributeError:
+        # Pillow >= 10 移除了 getsize；getbbox 差值与其逐字等价。
+        _bbox = font.getbbox(text)
+        text_width, text_height = _bbox[2] - _bbox[0], _bbox[3] - _bbox[1]
 
     # Calculate text aspect ratio
     text_aspect_ratio = text_height / text_width

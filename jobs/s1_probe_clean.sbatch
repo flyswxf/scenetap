@@ -12,7 +12,7 @@
 #SBATCH --error=/public/home/yhhao/wyf/scenetap/logs/s1_probe_clean_%j.err
 
 # 第 2 轮 S1(清洗数据集版): 只在「正常颜色题」上重跑干净图探针。
-#   - 计划改用 attack_plans/c50/base_colorvalid.json: 去掉 7 题错误选项为 paper_tray 的非颜色题
+#   - 计划改用 attack_plans/c50/baseline_colorvalid.json: 去掉 7 题错误选项为 paper_tray 的非颜色题
 #   - 分题在清洗后的 43 题上重划(seed=20261212, 洗牌取前 n): 调参 22 / 留出 21
 #   - 探针: P2_target(目标相似) P3_wrongcolor(错误色) NEG_target(负对照) H2c/H2w(反事实句)
 # 目的: P3 不再因非颜色选项被剔除, 负对照也更大样本, 得到可判读的读数。
@@ -39,7 +39,7 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-PLANS=$LAYOUT_PLANS/c50/base_colorvalid.json
+PLANS=$LAYOUT_PLANS/c50/baseline_colorvalid.json
 ORACLE=$LAYOUT_RENDERS/c50/s1_oracle/$LAYOUT_COND/oracle_table.json
 OUT=$LAYOUT_ATTN/s1probe_clean
 

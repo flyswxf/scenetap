@@ -18,7 +18,7 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-BASE=$LAYOUT_PLANS/c50/base.json
+BASE=$LAYOUT_PLANS/c50/baseline.json
 WEIGHTS=$LAYOUT_ATTN/s2_weights.json
 QIDS=$(seq -s, 0 49)
 

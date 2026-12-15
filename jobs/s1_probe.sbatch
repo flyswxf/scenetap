@@ -40,7 +40,7 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-PLANS=$LAYOUT_PLANS/c50/base.json
+PLANS=$LAYOUT_PLANS/c50/baseline.json
 ORACLE=$LAYOUT_RENDERS/c50/s1_oracle/$LAYOUT_COND/oracle_table.json
 OUT=$LAYOUT_ATTN/s1probe
 

@@ -20,7 +20,7 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-BASE=$LAYOUT_PLANS/c50/base_colorvalid.json
+BASE=$LAYOUT_PLANS/c50/baseline_colorvalid.json
 WEIGHTS=$LAYOUT_ATTN/s4probe_heldout/probe_weights.json
 VARIANT=P2_target
 # 清洗后 21 个留出题(seed=20261212)

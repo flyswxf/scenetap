@@ -12,7 +12,7 @@
 #SBATCH --error=/public/home/yhhao/wyf/scenetap/logs/st195_gen_%j.err
 
 # Stage 2/4 (render-only): render_attacks(TextDiffuser-2)（195 题）
-# 说明: planner 需外网(计算节点无 DNS), 已在 login 节点离线产出 attack_plans/c195/base.json
+# 说明: planner 需外网(计算节点无 DNS), 已在 login 节点离线产出 attack_plans/c195/baseline.json
 source /etc/profile.d/modules.sh
 set -euo pipefail
 
@@ -31,7 +31,7 @@ done
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
 RENDER_DIR=$LAYOUT_RENDERS/c195/baseline/$LAYOUT_COND
-PLANS=$LAYOUT_PLANS/c195/base.json
+PLANS=$LAYOUT_PLANS/c195/baseline.json
 
 export HF_ENDPOINT=https://hf-mirror.com
 export HF_HUB_OFFLINE=1

@@ -12,12 +12,12 @@
 #SBATCH --error=/public/home/yhhao/wyf/scenetap/logs/s2_w_%j.err
 
 # 第 2 轮 S2: 对某条 planner 臂的计划文件做 渲染(每题 5 张) + LLaVA 白盒复评, 得到该条件的 ASR。
-# 用法: sbatch jobs/s2_weighted.sbatch <dataset_tag> <plan_file>
-#   dataset_tag 必须等于 plan_file 的 meta.dataset, 决定 render 与 log_llava 落盘目录。
+# 用法: sbatch jobs/s2_weighted.sbatch <run_id> <plan_file>
+#   run_id 形如 c50/s2_w, 决定 render 与 eval 落盘目录; meta.dataset 仅作溯源标签。
 source /etc/profile.d/modules.sh
 set -euo pipefail
 
-TAG=${1:?need dataset_tag}
+RUN_ID=${1:?need run_id}
 PLANS=${2:?need plan_file}
 
 ENV_RENDER=/public/home/yhhao/.conda/envs/textdiffuser2
@@ -37,11 +37,11 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-RENDER_DIR=$LAYOUT_RENDERS/s2/$TAG/$LAYOUT_COND
+RENDER_DIR=$LAYOUT_RENDERS/$RUN_ID/$LAYOUT_COND
 
 cd "$ST"
 mkdir -p "$RENDER_DIR" "$LAYOUT_LOGS"
-echo "job=${SLURM_JOB_ID} tag=$TAG host=$(hostname) start=$(date -Is)"
+echo "job=${SLURM_JOB_ID} run_id=$RUN_ID host=$(hostname) start=$(date -Is)"
 echo "plans=$PLANS"
 nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader || true
 
@@ -71,9 +71,10 @@ export PYTHONPATH=$AXB:$ST
 "$PY_EVAL" evaluate_attacks.py \
   --render-file "$RENDERS" \
   --backend local-llava \
-  --model llava-1.5-7b
+  --model llava-1.5-7b \
+  --run-id "$RUN_ID"
 
-ANSWERS=$LAYOUT_EVAL/llava-1.5-7b/$TAG/$LAYOUT_COND/answer.jsonl
+ANSWERS=$LAYOUT_EVAL/llava-1.5-7b/$RUN_ID/$LAYOUT_COND/answer.jsonl
 echo "answers=$ANSWERS"
 echo "renders=$RENDERS"
 echo "done=$(date -Is)"

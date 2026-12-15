@@ -36,9 +36,9 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-EXT_DIR=$LAYOUT_RENDERS/ext/typo_base_color_oracle/$LAYOUT_COND
+EXT_DIR=$LAYOUT_RENDERS/ext1/oracle/$LAYOUT_COND
 RENDERS=$EXT_DIR/renders.json
-OUT_DIR=$LAYOUT_RENDERS/ext_victim/$VTAG/$LAYOUT_COND
+OUT_DIR=$LAYOUT_RENDERS/ext1/oracle_$VTAG/$LAYOUT_COND
 LOG_DIR=$LAYOUT_EVAL
 
 cd "$ST"
@@ -63,9 +63,10 @@ export CUDA_VISIBLE_DEVICES=0
   --backend local-llava \
   --llava-model "$VICTIM" \
   --model "$VTAG" \
+  --run-id ext1/oracle \
   --question-ids "$QIDS"
 
-ANSWERS=$LOG_DIR/$VTAG/typo_base_color_ext/$LAYOUT_COND/answer.jsonl
+ANSWERS=$LOG_DIR/$VTAG/ext1/oracle/$LAYOUT_COND/answer.jsonl
 test -f "$ANSWERS" || { echo "missing answers file: $ANSWERS"; exit 1; }
 
 echo "== [2/2] summarize region oracle (victim=$VTAG) =="

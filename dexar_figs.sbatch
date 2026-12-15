@@ -34,7 +34,7 @@ done
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
 export REC=$LAYOUT_ATTN/records.json
-export RENDERS=$LAYOUT_RENDERS/50/typo_base_color/$LAYOUT_COND/renders.json
+export RENDERS=$LAYOUT_RENDERS/c50/baseline/$LAYOUT_COND/renders.json
 export FIGDIR=$LAYOUT_ATTN/figs
 export SHEET_QIDS=${SHEET_QIDS:-18,7,2}
 

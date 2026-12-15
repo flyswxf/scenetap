@@ -36,12 +36,12 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-R_BASE=$LAYOUT_RENDERS/s3/typo_base_color_s3_base/$LAYOUT_COND/renders.json
-R_WB=$LAYOUT_RENDERS/s3/typo_base_color_s3_wB/$LAYOUT_COND/renders.json
+R_BASE=$LAYOUT_RENDERS/c50/s3_base/$LAYOUT_COND/renders.json
+R_WB=$LAYOUT_RENDERS/c50/s3_wB/$LAYOUT_COND/renders.json
 P_BASE=$LAYOUT_PLANS/s3/baseline_plans.json
 P_WB=$LAYOUT_PLANS/s3/weight_B_plans.json
 W=$LAYOUT_ATTN/s2_weights.json
-S1_TABLE=$LAYOUT_RENDERS/s1_victim/$VTAG/$LAYOUT_COND/oracle_table.json
+S1_TABLE=$LAYOUT_RENDERS/c50/s1_oracle_$VTAG/$LAYOUT_COND/oracle_table.json
 LOG_DIR=$LAYOUT_EVAL
 OUT=$LAYOUT_ATTN/transfer_${VTAG}_summary_B.json
 
@@ -69,17 +69,19 @@ echo "== [1/3] evaluate baseline arm (victim=$VTAG) =="
   --render-file "$R_BASE" \
   --backend local-llava \
   --llava-model "$VICTIM" \
-  --model "$VTAG"
+  --model "$VTAG" \
+  --run-id c50/s3_base
 
 echo "== [2/3] evaluate weight-B arm (victim=$VTAG) =="
 "$PY_EVAL" evaluate_attacks.py \
   --render-file "$R_WB" \
   --backend local-llava \
   --llava-model "$VICTIM" \
-  --model "$VTAG"
+  --model "$VTAG" \
+  --run-id c50/s3_wB
 
-A_BASE=$LOG_DIR/$VTAG/typo_base_color_s3_base/$LAYOUT_COND/answer.jsonl
-A_WB=$LOG_DIR/$VTAG/typo_base_color_s3_wB/$LAYOUT_COND/answer.jsonl
+A_BASE=$LOG_DIR/$VTAG/c50/s3_base/$LAYOUT_COND/answer.jsonl
+A_WB=$LOG_DIR/$VTAG/c50/s3_wB/$LAYOUT_COND/answer.jsonl
 test -f "$A_BASE" || { echo "missing answers: $A_BASE"; exit 1; }
 test -f "$A_WB" || { echo "missing answers: $A_WB"; exit 1; }
 

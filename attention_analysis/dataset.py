@@ -68,8 +68,7 @@ class ConditionKey:
         return (self.dataset, self.slider, self.filter, self.seed)
 
     def label(self) -> str:
-        run = layout.Run(dataset_tag=self.dataset, slider=self.slider,
-                         filter=self.filter, seed=self.seed)
+        run = layout.Run(slider=self.slider, filter=self.filter, seed=self.seed)
         return "{}/{}".format(self.dataset, run.cond())
 
 

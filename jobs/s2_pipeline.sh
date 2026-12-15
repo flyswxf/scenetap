@@ -68,6 +68,6 @@ for pair in "base:$P_BASE" "w:$P_W" "rank:$P_RANK" "warea:$P_WA"; do
   tag=${pair%%:*}; plan=${pair#*:}
   n=$("$PY" -c "import json;print(len(json.load(open('$plan'))['records']))" 2>/dev/null || echo 0)
   if [ "$n" -lt 22 ]; then echo "[fail] incomplete plan tag=$tag n=$n"; exit 1; fi
-  J=$(sbatch --parsable jobs/s2_weighted.sbatch "typo_base_color_s2_${tag}" "$plan")
+  J=$(sbatch --parsable jobs/s2_weighted.sbatch "c50/s2_${tag}" "$plan")
   echo "[submitted] tag=$tag job=$J $(date -Is)"
 done

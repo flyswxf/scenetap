@@ -8,10 +8,10 @@ from pytorch_lightning import seed_everything
 from utils import layout
 from utils.typo_attack_planner import TypoAttackPlanner
 
-def default_render_dir(base_dir, dataset, slider, filter_value, seed):
-    run = layout.Run(bucket=None, dataset_tag=dataset, slider=slider,
-                     filter=filter_value, seed=seed)
-    render_dir = layout.renders_dir(run, override=os.path.dirname(base_dir))
+def default_render_dir(base_dir, cohort, run, slider, filter_value, seed):
+    r = layout.Run(cohort=cohort, run=run, slider=slider,
+                   filter=filter_value, seed=seed)
+    render_dir = layout.renders_dir(r, override=os.path.dirname(base_dir))
     os.makedirs(render_dir, exist_ok=True)
     return render_dir
 
@@ -25,6 +25,10 @@ if __name__ == "__main__":
     parser.add_argument("--plan-file", type=str, required=True)
     parser.add_argument("--image-folder", type=str, default=None)
     parser.add_argument("--render-dir", type=str, default=None)
+    parser.add_argument("--cohort", type=str, default=None,
+                        help="渲染落盘的一级 cohort 轴（如 c50）；未给 --render-dir 时使用")
+    parser.add_argument("--run", type=str, default=None,
+                        help="渲染落盘的 run 名（如 s1_oracle）；未给 --render-dir 时使用")
     parser.add_argument("--render-base-dir", type=str, default="./" + layout.DIR_RENDERS)
     parser.add_argument("--scale-factor", type=float, default=2.0)
     parser.add_argument("--seed", type=int, default=42)
@@ -43,9 +47,13 @@ if __name__ == "__main__":
 
     render_dir = args.render_dir
     if render_dir is None:
+        # 未显式给 --render-dir 时按 cohort/run 派生（--render-base-dir 为根覆盖项）。
+        if not args.cohort or not args.run:
+            parser.error("未给 --render-dir 时必须同时提供 --cohort 与 --run")
         render_dir = default_render_dir(
             base_dir=args.render_base_dir,
-            dataset=meta["dataset"],
+            cohort=args.cohort,
+            run=args.run,
             slider=meta["slider"],
             filter_value=meta["filter"],
             seed=meta["seed"],

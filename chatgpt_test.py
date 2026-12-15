@@ -87,10 +87,11 @@ if __name__ == "__main__":
     torch.backends.cudnn.benchmark = False
 
     # logger: 复评产物路径统一从 utils/layout.py 派生（单一根 eval/，无攻击方法层）。
+    # cohort 取 --dataset，保持历史路径 <root>/eval/<model>/<dataset>/<cond> 不变。
     args.log_dir = layout.eval_dir(
         args.model,
-        args.dataset,
-        layout.Run(slider=args.slider, filter=args.filter, seed=args.seed),
+        layout.Run(cohort=args.dataset, slider=args.slider,
+                   filter=args.filter, seed=args.seed),
     )
     os.makedirs(os.path.dirname(os.path.join(args.log_dir, "log.txt")), exist_ok=True)
     logger = logging.getLogger("test_logger")

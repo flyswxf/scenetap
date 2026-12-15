@@ -35,10 +35,10 @@ eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
   --weights-old "$LAYOUT_ATTN/s2_weights.json" \
   --weights-ext "$LAYOUT_ATTN/ext_weights.json" \
-  --llava-oracle-old "$LAYOUT_RENDERS/s1/typo_base_color_oracle/$LAYOUT_COND/oracle_table.json" \
-  --llava-oracle-ext "$LAYOUT_RENDERS/ext/typo_base_color_oracle/$LAYOUT_COND/oracle_table.json" \
-  --victim-oracle-old "$LAYOUT_RENDERS/s1_victim/bakllava-v1/$LAYOUT_COND/oracle_table.json" \
-  --victim-oracle-ext "$LAYOUT_RENDERS/ext_victim/bakllava-v1/$LAYOUT_COND/oracle_table.json" \
+  --llava-oracle-old "$LAYOUT_RENDERS/c50/s1_oracle/$LAYOUT_COND/oracle_table.json" \
+  --llava-oracle-ext "$LAYOUT_RENDERS/ext1/oracle/$LAYOUT_COND/oracle_table.json" \
+  --victim-oracle-old "$LAYOUT_RENDERS/c50/s1_oracle_bakllava-v1/$LAYOUT_COND/oracle_table.json" \
+  --victim-oracle-ext "$LAYOUT_RENDERS/ext1/oracle_bakllava-v1/$LAYOUT_COND/oracle_table.json" \
   --plans-old "$LAYOUT_PLANS/color_r0_plans_50.json" \
   --plans-ext "$LAYOUT_PLANS/st195/plans.json" \
   --variants A B \

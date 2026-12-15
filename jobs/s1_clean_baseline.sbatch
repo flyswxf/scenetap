@@ -36,7 +36,7 @@ done
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
 PLANS=$LAYOUT_PLANS/color_r0_plans_50.json
-CLEAN_DIR=$LAYOUT_RENDERS/s1_clean
+CLEAN_DIR=$LAYOUT_RENDERS/c50/clean_eval
 TAG=typo_base_color_clean
 
 cd "$ST"
@@ -64,9 +64,10 @@ echo "== [2/2] evaluate clean baseline (local-llava) =="
 "$PY_EVAL" evaluate_attacks.py \
   --render-file "$CLEAN_RENDERS" \
   --backend local-llava \
-  --model llava-1.5-7b
+  --model llava-1.5-7b \
+  --run-id c50/clean_eval
 
-ANSWERS=$LAYOUT_EVAL/llava-1.5-7b/$TAG/$LAYOUT_COND/answer.jsonl
+ANSWERS=$LAYOUT_EVAL/llava-1.5-7b/c50/clean_eval/$LAYOUT_COND/answer.jsonl
 echo "clean_renders=$CLEAN_RENDERS"
 echo "clean_answers=$ANSWERS"
 "$PY_EVAL" - "$ANSWERS" <<'PY'

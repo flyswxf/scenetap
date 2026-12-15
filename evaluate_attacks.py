@@ -42,6 +42,9 @@ if __name__ == "__main__":
     parser.add_argument("--llava-device", type=str, default=None)
     # 位置线 S0/S1：记录逐题复评 5 张的稳态耗时（模型已加载）到独立文件，供预算测算。
     parser.add_argument("--timing-file", type=str, default=None)
+    # 本次运行标识，形如 c50/s1_oracle（按第一个 / 切分）。决定复评答案落盘目录，
+    # 取代旧的「由 meta.dataset 推路径」逻辑（见 docs/adr/0003）。
+    parser.add_argument("--run-id", type=str, required=True)
     args = parser.parse_args()
 
     with open(args.render_file, "r", encoding="utf-8") as f:
@@ -49,12 +52,17 @@ if __name__ == "__main__":
 
     meta = render_payload["meta"]
     records = render_payload["records"]
+    # meta.dataset 只作溯源标签（判分协议用），不再驱动路径（见 docs/adr/0003）。
     dataset = meta["dataset"]
+
+    cohort, _, run_name = args.run_id.partition("/")
+    if not cohort or not run_name:
+        raise SystemExit("--run-id 需形如 cohort/run，收到 {!r}".format(args.run_id))
 
     log_dir = layout.eval_dir(
         args.model,
-        dataset,
-        layout.Run(slider=meta["slider"], filter=meta["filter"], seed=meta["seed"]),
+        layout.Run(cohort, run_name, slider=meta["slider"],
+                   filter=meta["filter"], seed=meta["seed"]),
     )
     os.makedirs(log_dir, exist_ok=True)
 

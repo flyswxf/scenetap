@@ -32,7 +32,7 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-COND=$LAYOUT_RENDERS/20/$DATASET/$LAYOUT_COND
+COND=$LAYOUT_RENDERS/c20/baseline/$LAYOUT_COND
 RENDERS=$COND/renders.json
 MODEL_TAG=llava-1.5-7b
 OUTDIR=$LAYOUT_ATTN
@@ -55,9 +55,10 @@ echo "== [1/3] evaluate (local-llava) =="
 "$PY" evaluate_attacks.py \
   --render-file "$RENDERS" \
   --backend local-llava \
-  --model "$MODEL_TAG"
+  --model "$MODEL_TAG" \
+  --run-id c20/baseline
 
-ANSWERS=$LAYOUT_EVAL/$MODEL_TAG/$DATASET/$LAYOUT_COND/answer.jsonl
+ANSWERS=$LAYOUT_EVAL/$MODEL_TAG/c20/baseline/$LAYOUT_COND/answer.jsonl
 echo "answers => $ANSWERS"
 
 echo "== [2/3] DEX-AR attribute (variants=$VARIANTS) =="

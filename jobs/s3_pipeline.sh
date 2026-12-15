@@ -68,6 +68,6 @@ if [ "$nb" -lt 50 ] || [ "$nw" -lt 50 ]; then
   echo "[fail] incomplete plans baseline=$nb weight=$nw"; exit 1
 fi
 
-J1=$(sbatch --parsable jobs/s3_weighted.sbatch "$BASE_TAG" "$BASE_PLAN")
-J2=$(sbatch --parsable jobs/s3_weighted.sbatch "$W_TAG" "$W_PLAN")
+J1=$(sbatch --parsable jobs/s3_weighted.sbatch "c50/s3_base" "$BASE_PLAN")
+J2=$(sbatch --parsable jobs/s3_weighted.sbatch "c50/s3_w${VARIANT}" "$W_PLAN")
 echo "[submitted] baseline=$J1 weight=$J2 $(date -Is)"

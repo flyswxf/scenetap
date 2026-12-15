@@ -45,15 +45,18 @@ LOG_DIR=$LAYOUT_EVAL
 case "$STAGE" in
   s1)
     DS=typo_base_color_s1
-    SRC=$LAYOUT_RENDERS/s1/typo_base_color_oracle
+    COHORT=c50
+    SRC=$LAYOUT_RENDERS/c50/s1_oracle
     ;;
   ext)
     DS=typo_base_color_ext
-    SRC=$LAYOUT_RENDERS/ext/typo_base_color_oracle
+    COHORT=ext1
+    SRC=$LAYOUT_RENDERS/ext1/oracle
     ;;
   ext2)
     DS=typo_base_color_ext2
-    SRC=$LAYOUT_RENDERS/ext2/typo_base_color_oracle
+    COHORT=ext2
+    SRC=$LAYOUT_RENDERS/ext2/oracle
     ;;
   *)
     echo "unknown stage: $STAGE (use s1, ext or ext2)"
@@ -62,8 +65,8 @@ case "$STAGE" in
 esac
 
 RENDERS=$SRC/$LAYOUT_COND/renders.json
-OUT_DIR=$LAYOUT_RENDERS/${STAGE}_victim/$VTAG/$LAYOUT_COND
-ANSWERS=$LOG_DIR/$VTAG/$DS/$LAYOUT_COND/answer.jsonl
+OUT_DIR=$LAYOUT_RENDERS/$COHORT/oracle_$VTAG/$LAYOUT_COND
+ANSWERS=$LOG_DIR/$VTAG/$COHORT/oracle/$LAYOUT_COND/answer.jsonl
 
 cd "$ST"
 mkdir -p "$OUT_DIR" "$LAYOUT_LOGS"
@@ -94,6 +97,7 @@ export CUDA_VISIBLE_DEVICES=0
   --backend local-paligemma \
   --llava-model "$MODEL" \
   --model "$VTAG" \
+  --run-id "$COHORT/oracle" \
   --question-ids "$QIDS" \
   --timing-file "$OUT_DIR/eval_timing.json"
 

@@ -33,7 +33,7 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-RENDERS=$LAYOUT_RENDERS/50/typo_base_color/$LAYOUT_COND/renders.json
+RENDERS=$LAYOUT_RENDERS/c50/baseline/$LAYOUT_COND/renders.json
 
 export HF_ENDPOINT=https://hf-mirror.com
 export HF_HUB_OFFLINE=1

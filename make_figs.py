@@ -41,10 +41,11 @@ def _setup_cjk_font() -> None:
     plt.rcParams["axes.unicode_minus"] = False
 
 REC = os.environ.get("REC", layout.DIR_ATTN + "/records.json")
+_FIG_RUN = layout.Run("c50", "baseline")
 RENDERS = os.environ.get(
     "RENDERS",
-    "/".join((layout.DIR_RENDERS, "50", "typo_base_color",
-              layout.Run("50", "typo_base_color").cond(), "renders.json")),
+    "/".join((layout.DIR_RENDERS, _FIG_RUN.cohort, _FIG_RUN.run,
+              _FIG_RUN.cond(), "renders.json")),
 )
 FIGDIR = os.environ.get("FIGDIR", layout.DIR_ATTN + "/figs")
 SHEET_QIDS = [q for q in os.environ.get("SHEET_QIDS", "").split(",") if q]

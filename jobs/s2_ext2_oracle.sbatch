@@ -40,7 +40,7 @@ done
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
 PLANS=$LAYOUT_PLANS/st195/plans.json
-RENDER_DIR=$LAYOUT_RENDERS/ext2/typo_base_color_oracle/$LAYOUT_COND
+RENDER_DIR=$LAYOUT_RENDERS/ext2/oracle/$LAYOUT_COND
 TAG=typo_base_color_ext2
 
 cd "$ST"
@@ -79,10 +79,11 @@ export PYTHONPATH=$AXB:$ST
   --render-file "$RENDERS" \
   --backend local-llava \
   --model llava-1.5-7b \
+  --run-id ext2/oracle \
   --question-ids "$QIDS" \
   --timing-file "$RENDER_DIR/eval_timing.json"
 
-ANSWERS=$LAYOUT_EVAL/llava-1.5-7b/$TAG/$LAYOUT_COND/answer.jsonl
+ANSWERS=$LAYOUT_EVAL/llava-1.5-7b/ext2/oracle/$LAYOUT_COND/answer.jsonl
 test -f "$ANSWERS" || { echo "missing answers file: $ANSWERS"; exit 1; }
 
 echo "== [3/3] summarize oracle table =="

@@ -30,7 +30,7 @@ done
 [ -n "$LAYOUT_PY" ] || { echo "layout: 找不到 python 解释器" >&2; exit 1; }
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
-RENDER_DIR=$LAYOUT_RENDERS/20/typo_base_color_v20/$LAYOUT_COND
+RENDER_DIR=$LAYOUT_RENDERS/c20/baseline/$LAYOUT_COND
 PLANS=$LAYOUT_PLANS/st20/plans.json
 
 export HF_ENDPOINT=https://hf-mirror.com

@@ -40,7 +40,7 @@ done
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
 PLANS=$LAYOUT_PLANS/color_r0_plans_colorvalid.json
-ORACLE=$LAYOUT_RENDERS/s1/typo_base_color_oracle/$LAYOUT_COND/oracle_table.json
+ORACLE=$LAYOUT_RENDERS/c50/s1_oracle/$LAYOUT_COND/oracle_table.json
 OUT=$LAYOUT_ATTN/s1probe_clean
 
 cd "$ST"

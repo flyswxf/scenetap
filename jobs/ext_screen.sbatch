@@ -36,14 +36,14 @@ done
 eval "$("$LAYOUT_PY" "$SCENETAP_ROOT/utils/layout.py" --shell)"
 
 PLANS=$LAYOUT_PLANS/st195/plans.json
-WORKDIR=$LAYOUT_RENDERS/ext
-RENDERS=$WORKDIR/typo_base_color_extclean/renders.json
+WORKDIR=$LAYOUT_RENDERS/ext1/clean_attr
+RENDERS=$WORKDIR/renders.json
 RECORDS=$LAYOUT_ATTN/ext_records_clean.json
 WEIGHTS=$LAYOUT_ATTN/ext_weights.json
 NONDEGEN=$LAYOUT_ATTN/ext_nondegen_qids.txt
 
 cd "$ST"
-mkdir -p "$WORKDIR/typo_base_color_extclean" "$LAYOUT_ATTN" "$LAYOUT_LOGS"
+mkdir -p "$WORKDIR" "$LAYOUT_ATTN" "$LAYOUT_LOGS"
 echo "job=${SLURM_JOB_ID} host=$(hostname) start=$(date -Is)"
 echo "qids=$QIDS"
 nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader || true

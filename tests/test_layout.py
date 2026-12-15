@@ -54,7 +54,7 @@ def test_run_cond_order():
 
 
 # ---------------------------------------------------------------------------
-# 2. 数值格式化
+# 2. 数值格式化 / Run 字段名
 # ---------------------------------------------------------------------------
 
 def test_numeric_formatting():
@@ -66,53 +66,82 @@ def test_numeric_formatting():
     assert run.cond_som() == "slider_3.0/seed_42/filter_12.0"
 
 
+def test_run_fields_renamed():
+    # 旧字段 bucket / dataset_tag 已改名；新字段 cohort / run 存在。
+    run = layout.Run("c50", "s1_oracle")
+    assert run.cohort == "c50"
+    assert run.run == "s1_oracle"
+    assert layout.Run.__slots__ == ("cohort", "run", "slider", "filter", "seed")
+    assert "bucket" not in layout.Run.__slots__
+    assert "dataset_tag" not in layout.Run.__slots__
+    assert "cohort='c50'" in repr(run) and "run='s1_oracle'" in repr(run)
+
+
 # ---------------------------------------------------------------------------
 # 3. 逐字相等的目录/文件路径
 # ---------------------------------------------------------------------------
 
 def test_renders_dir_with_cond():
-    assert layout.renders_dir(layout.Run("s1", "typo_base_color_oracle"), override=BASE) == (
-        BASE + "/attack_renders/s1/typo_base_color_oracle/slider_3.0/filter_12.0/seed_42")
-    assert layout.renders_dir(layout.Run("s1_victim", "bakllava-v1"), override=BASE) == (
-        BASE + "/attack_renders/s1_victim/bakllava-v1/slider_3.0/filter_12.0/seed_42")
-    assert layout.renders_dir(layout.Run("ext2", "typo_base_color_oracle"), override=BASE) == (
-        BASE + "/attack_renders/ext2/typo_base_color_oracle/slider_3.0/filter_12.0/seed_42")
-    assert layout.renders_dir(layout.Run("50", "typo_base_color"), override=BASE) == (
-        BASE + "/attack_renders/50/typo_base_color/slider_3.0/filter_12.0/seed_42")
+    assert layout.renders_dir(layout.Run("c50", "s1_oracle"), override=BASE) == (
+        BASE + "/attack_renders/c50/s1_oracle/slider_3.0/filter_12.0/seed_42")
+    assert layout.renders_dir(layout.Run("ext1", "oracle"), override=BASE) == (
+        BASE + "/attack_renders/ext1/oracle/slider_3.0/filter_12.0/seed_42")
+    assert layout.renders_dir(layout.Run("ext2", "oracle"), override=BASE) == (
+        BASE + "/attack_renders/ext2/oracle/slider_3.0/filter_12.0/seed_42")
+    assert layout.renders_dir(layout.Run("c20", "baseline"), override=BASE) == (
+        BASE + "/attack_renders/c20/baseline/slider_3.0/filter_12.0/seed_42")
+    # cohort 缺失（历史/扁平）时该层整体跳过。
     assert layout.renders_dir(layout.Run(None, "typo_base_color"), override=BASE) == (
         BASE + "/attack_renders/typo_base_color/slider_3.0/filter_12.0/seed_42")
 
 
+def test_renders_dir_required_shape():
+    # 任务验收断言：cohort/run 两层入路径。
+    p = layout.renders_dir(layout.Run("c50", "s1_oracle"), override=BASE)
+    assert p.endswith("/attack_renders/c50/s1_oracle/slider_3.0/filter_12.0/seed_42")
+    assert "/attack_renders/c50/s1_oracle/" in p
+
+
 def test_renders_dir_without_cond():
-    assert layout.renders_dir(layout.Run("s2", "typo_base_color_clean"),
+    # 「干净图清单」没有 slider/filter/seed 三层。
+    assert layout.renders_dir(layout.Run("c50", "clean_attr"),
                               cond=False, override=BASE) == (
-        BASE + "/attack_renders/s2/typo_base_color_clean")
-    assert layout.renders_dir(layout.Run("s1_clean", None), cond=False, override=BASE) == (
-        BASE + "/attack_renders/s1_clean")
+        BASE + "/attack_renders/c50/clean_attr")
+    assert layout.renders_dir(layout.Run("c50", "clean_eval"), cond=False, override=BASE) == (
+        BASE + "/attack_renders/c50/clean_eval")
+    assert layout.renders_dir(layout.Run("ext1", "clean_attr"), cond=False, override=BASE) == (
+        BASE + "/attack_renders/ext1/clean_attr")
 
 
 def test_som_dir():
+    # SoM 目录不变（输入，按分割数据集命名，顺序 slider/seed/filter）。
     assert layout.som_dir("typo_base_color_v195", override=BASE) == (
         BASE + "/som_images/typo_base_color_v195/slider_3.0/seed_42/filter_12.0")
 
 
 def test_eval_dir():
-    # 单一复评根 eval/，不再有 kind 参数。
-    result = layout.eval_dir("llava-1.5-7b", "typo_base_color_s1", override=BASE)
-    # 逐字形如 <root>/eval/<victim>/<dataset>/slider_3.0/filter_12.0/seed_42。
+    # 单一复评根 eval/，形态 eval/<victim>/<cohort>/<run>/<cond>/。
+    result = layout.eval_dir("llava-1.5-7b", layout.Run("c50", "s1_oracle"), override=BASE)
     assert result == (
-        BASE + "/eval/llava-1.5-7b/typo_base_color_s1/slider_3.0/filter_12.0/seed_42")
+        BASE + "/eval/llava-1.5-7b/c50/s1_oracle/slider_3.0/filter_12.0/seed_42")
     # 路径里不再含攻击方法层。
     assert "SceneTAP" not in result
-    assert layout.eval_dir("bakllava-v1", "typo_base_color_s1", override=BASE) == (
-        BASE + "/eval/bakllava-v1/typo_base_color_s1/slider_3.0/filter_12.0/seed_42")
-    assert layout.eval_dir("paligemma-3b", "typo_base_color_ext", override=BASE) == (
-        BASE + "/eval/paligemma-3b/typo_base_color_ext/slider_3.0/filter_12.0/seed_42")
+    assert layout.eval_dir("bakllava-v1", layout.Run("c50", "s1_oracle"), override=BASE) == (
+        BASE + "/eval/bakllava-v1/c50/s1_oracle/slider_3.0/filter_12.0/seed_42")
+    assert layout.eval_dir("paligemma-3b", layout.Run("ext1", "oracle"), override=BASE) == (
+        BASE + "/eval/paligemma-3b/ext1/oracle/slider_3.0/filter_12.0/seed_42")
+
+
+def test_eval_dir_required_shape():
+    # 任务验收断言：eval_dir('bakllava-v1', Run('c50','s1_oracle')) 形如
+    # .../eval/bakllava-v1/c50/s1_oracle/slider_3.0/filter_12.0/seed_42。
+    e = layout.eval_dir("bakllava-v1", layout.Run("c50", "s1_oracle"), override=BASE)
+    assert e == BASE + "/eval/bakllava-v1/c50/s1_oracle/slider_3.0/filter_12.0/seed_42"
 
 
 def test_answer_file():
-    assert layout.answer_file("llava-1.5-7b", "typo_base_color_s1", override=BASE) == (
-        BASE + "/eval/llava-1.5-7b/typo_base_color_s1"
+    assert layout.answer_file("llava-1.5-7b", layout.Run("c50", "s1_oracle"), override=BASE) == (
+        BASE + "/eval/llava-1.5-7b/c50/s1_oracle"
         "/slider_3.0/filter_12.0/seed_42/answer.jsonl")
 
 

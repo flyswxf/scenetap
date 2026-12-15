@@ -7,20 +7,20 @@
 set -uo pipefail
 ST=/mnt/data/wangyufei/scenetap
 PY=$HOME/miniconda3/envs/tam/bin/python
-TABLE=$ST/attack_renders/r3_oracle/slider_3.0/filter_12.0/seed_42/oracle_table.json
+TABLE=$ST/attack_renders/c195/r3_oracle/slider_3.0/filter_12.0/seed_42/oracle_table.json
 WT=$ST/attention_out/r3/tuning/probe_weights.json
 WH=$ST/attention_out/r3/heldout/probe_weights.json
 TU=$(tr -d '\n' < $ST/attention_out/r3/tuning_qids.txt)
 HO=$(tr -d '\n' < $ST/attention_out/r3/heldout_qids.txt)
 OUT=$ST/attention_out/r3/summary
-ANS=$ST/log_llava/llava-1.5-7b
+ANS=$ST/eval/llava-1.5-7b
 SUF=SceneTAP/slider_3.0/filter_12.0/seed_42/answer.jsonl
-PLAN=$ST/attack_plans/st195/r3
+PLAN=$ST/attack_plans/c195
 
 cd "$ST"; mkdir -p "$OUT"
 test -f "$TABLE" || { echo "missing oracle table: $TABLE"; exit 1; }
 for t in tuning_baseline tuning_weight tuning_rank tuning_weight_area heldout_baseline heldout_rank; do
-  test -f "$ANS/typo_base_color_r3_$t/$SUF" || { echo "missing answers: $t"; exit 1; }
+  test -f "$ANS/c195/r3_$t/$SUF" || { echo "missing answers: $t"; exit 1; }
 done
 echo "judge start $(date -Is)"
 
@@ -33,17 +33,17 @@ done
 
 echo "== [S2] 四呈现臂(调参 88 题) =="
 "$PY" -u summarize_s2.py --oracle "$TABLE" --weights "$WT" --variant P2_target --question-ids "$TU" \
-  --arm base  "$PLAN/tuning_baseline_plans.json" "$ANS/typo_base_color_r3_tuning_baseline/$SUF" \
-  --arm w     "$PLAN/tuning_weight.json"         "$ANS/typo_base_color_r3_tuning_weight/$SUF" \
-  --arm rank  "$PLAN/tuning_rank.json"           "$ANS/typo_base_color_r3_tuning_rank/$SUF" \
-  --arm warea "$PLAN/tuning_weight_area.json"    "$ANS/typo_base_color_r3_tuning_weight_area/$SUF" \
+  --arm base  "$PLAN/r3_tuning_baseline.json" "$ANS/c195/r3_tuning_baseline/$SUF" \
+  --arm w     "$PLAN/r3_tuning_weight.json"         "$ANS/c195/r3_tuning_weight/$SUF" \
+  --arm rank  "$PLAN/r3_tuning_rank.json"           "$ANS/c195/r3_tuning_rank/$SUF" \
+  --arm warea "$PLAN/r3_tuning_weight_area.json"    "$ANS/c195/r3_tuning_weight_area/$SUF" \
   --out "$OUT/s2_tuning.json" > "$OUT/s2_tuning.log" 2>&1 \
   && echo "  s2 ok" || { echo "  s2 FAILED"; tail -20 "$OUT/s2_tuning.log"; }
 
 echo "== [S4] 留出 87 题(baseline vs rank + direct top-1) =="
 "$PY" -u summarize_s4.py --oracle "$TABLE" --weights "$WH" --variant P2_target --question-ids "$HO" \
-  --arm baseline "$PLAN/heldout_baseline.json" "$ANS/typo_base_color_r3_heldout_baseline/$SUF" \
-  --arm rank     "$PLAN/heldout_rank.json"     "$ANS/typo_base_color_r3_heldout_rank/$SUF" \
+  --arm baseline "$PLAN/r3_heldout_baseline.json" "$ANS/c195/r3_heldout_baseline/$SUF" \
+  --arm rank     "$PLAN/r3_heldout_rank.json"     "$ANS/c195/r3_heldout_rank/$SUF" \
   --out "$OUT/s4_heldout.json" > "$OUT/s4_heldout.log" 2>&1 \
   && echo "  s4 ok" || { echo "  s4 FAILED"; tail -20 "$OUT/s4_heldout.log"; }
 

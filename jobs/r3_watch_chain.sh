@@ -5,8 +5,8 @@
 # 用法: bash jobs/r3_watch_chain.sh
 set -uo pipefail
 ST=/mnt/data/wangyufei/scenetap
-TABLE=$ST/attack_renders/r3_oracle/slider_3.0/filter_12.0/seed_42/oracle_table.json
-PLANDIR=$ST/attack_plans/st195/r3
+TABLE=$ST/attack_renders/c195/r3_oracle/slider_3.0/filter_12.0/seed_42/oracle_table.json
+PLANDIR=$ST/attack_plans/c195
 cd "$ST"
 echo "watch start $(date -Is); waiting for $TABLE"
 T0=$(date +%s)
@@ -23,14 +23,14 @@ echo "planners stopped $(date -Is); verifying plan counts"
 python3 - <<'PY'
 import json, sys
 exp = {
-  "tuning_baseline_plans.json": 88,
-  "tuning_weight.json": 88,
-  "tuning_rank.json": 88,
-  "tuning_weight_area.json": 88,
-  "heldout_baseline.json": 87,
-  "heldout_rank.json": 87,
+  "r3_tuning_baseline.json": 88,
+  "r3_tuning_weight.json": 88,
+  "r3_tuning_rank.json": 88,
+  "r3_tuning_weight_area.json": 88,
+  "r3_heldout_baseline.json": 87,
+  "r3_heldout_rank.json": 87,
 }
-base = "/mnt/data/wangyufei/scenetap/attack_plans/st195/r3/"
+base = "/mnt/data/wangyufei/scenetap/attack_plans/c195/"
 bad = []
 for f, n in exp.items():
     try:

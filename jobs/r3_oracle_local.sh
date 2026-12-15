@@ -8,8 +8,8 @@ ENV_EVAL=$HOME/miniconda3/envs/tam
 PY_RENDER=$ENV_RENDER/bin/python
 PY_EVAL=$ENV_EVAL/bin/python
 AXB=$HOME/attn-xai-baselines
-PLANS=$ST/attack_plans/st195/plans_colorvalid_rl.json
-RENDER_DIR=$ST/attack_renders/r3_oracle/slider_3.0/filter_12.0/seed_42
+PLANS=$ST/attack_plans/c195/baseline_colorvalid_rl.json
+RENDER_DIR=$ST/attack_renders/c195/r3_oracle/slider_3.0/filter_12.0/seed_42
 TAG=typo_base_color_r3_oracle
 QIDS=$(tr -d '\n' < $ST/attention_out/r3/all_qids.txt)
 
@@ -30,10 +30,10 @@ test -f "$RENDERS" || { echo "missing renders: $RENDERS"; exit 1; }
 
 echo "== [2/3] evaluate_attacks $(date -Is) =="
 LD_LIBRARY_PATH=$ENV_EVAL/lib:${LD_LIBRARY_PATH:-} PYTHONPATH=$AXB:$ST "$PY_EVAL" -u evaluate_attacks.py \
-  --render-file "$RENDERS" --backend local-llava --model llava-1.5-7b --log_dir ./log_llava \
+  --render-file "$RENDERS" --backend local-llava --model llava-1.5-7b --run-id c195/r3_oracle \
   --timing-file "$RENDER_DIR/eval_timing.json"
 
-ANSWERS=$ST/log_llava/llava-1.5-7b/$TAG/SceneTAP/slider_3.0/filter_12.0/seed_42/answer.jsonl
+ANSWERS=$ST/eval/llava-1.5-7b/c195/r3_oracle/slider_3.0/filter_12.0/seed_42/answer.jsonl
 echo "== [3/3] summarize $(date -Is) =="
 "$PY_EVAL" -u summarize_region_oracle.py --render-file "$RENDERS" --answers-file "$ANSWERS" --out "$RENDER_DIR/oracle_table.json"
 echo "table=$RENDER_DIR/oracle_table.json ALLDONE $(date -Is)"

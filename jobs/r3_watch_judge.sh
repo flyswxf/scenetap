@@ -4,7 +4,7 @@
 # 用法: bash jobs/r3_watch_judge.sh
 set -uo pipefail
 ST=/mnt/data/wangyufei/scenetap
-ANS=$ST/log_llava/llava-1.5-7b
+ANS=$ST/eval/llava-1.5-7b
 SUF=SceneTAP/slider_3.0/filter_12.0/seed_42/answer.jsonl
 cd "$ST"
 echo "judge-watch start $(date -Is)"
@@ -12,7 +12,7 @@ T0=$(date +%s)
 while :; do
   miss=""
   for t in tuning_baseline tuning_weight tuning_rank tuning_weight_area heldout_baseline heldout_rank; do
-    [ -f "$ANS/typo_base_color_r3_$t/$SUF" ] || miss="$miss $t"
+    [ -f "$ANS/c195/r3_$t/$SUF" ] || miss="$miss $t"
   done
   [ -z "$miss" ] && break
   T=$(( $(date +%s) - T0 ))

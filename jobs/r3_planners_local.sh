@@ -7,13 +7,13 @@ export OPENAI_API_KEY="$(cat $HOME/.config/chatecnu/api_key)"
 export CUDA_VISIBLE_DEVICES=""
 export PYTHONPATH=/mnt/data/wangyufei/scenetap
 PY=$HOME/miniconda3/envs/render-textdiffuser2/bin/python
-BASE=attack_plans/st195/plans_colorvalid_rl.json
+BASE=attack_plans/c195/baseline_colorvalid_rl.json
 QF=./tables/typo_base/color_r0_questions.json
 TU=$(tr -d '\n' < attention_out/r3/tuning_qids.txt)
 HO=$(tr -d '\n' < attention_out/r3/heldout_qids.txt)
 WT=attention_out/r3/tuning/probe_weights.json
 WH=attention_out/r3/heldout/probe_weights.json
-mkdir -p attack_plans/st195/r3
+mkdir -p attack_plans/c195
 
 run() {
   local tag=$1 mode=$2 ids=$3 wfile=$4
@@ -22,7 +22,7 @@ run() {
   echo "== $tag mode=$mode start $(date -Is) =="
   $PY -u plan_attacks_weighted.py --mode "$mode" --variant P2_target \
     --base-plan-file "$BASE" --question-file "$QF" \
-    --output-file "attack_plans/st195/r3/$tag.json" --dataset-tag "typo_base_color_r3_$tag" \
+    --output-file "attack_plans/c195/r3_$tag.json" --dataset-tag "typo_base_color_r3_$tag" \
     --question-ids "$ids" --planner-model ecnu-plus \
     --planner-base-url https://chat.ecnu.edu.cn/open/api/v1 $extra --resume \
     && echo "== $tag done $(date -Is) ==" || echo "== $tag FAILED $(date -Is) =="

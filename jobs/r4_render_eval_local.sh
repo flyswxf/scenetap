@@ -10,7 +10,7 @@ PY_RENDER=$ENV_RENDER/bin/python
 PY_EVAL=$ENV_EVAL/bin/python
 AXB=$HOME/attn-xai-baselines
 IMAGE_FOLDER="/mnt/data/wangyufei/scenetap-dataset/Typographic Dataset Base/color-r0"
-PLAN_DIR=$ST/attack_plans/st195/r4
+PLAN_DIR=$ST/attack_plans/c195
 cd "$ST"; mkdir -p "$ST/logs"
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false CUDA_VISIBLE_DEVICES=0
 echo "start $(date -Is) host=$(hostname)"
@@ -19,7 +19,7 @@ test -d "$IMAGE_FOLDER" || { echo "missing image folder: $IMAGE_FOLDER"; exit 1;
 run_arm() {
   local tag=$1 plan=$2
   [ -f "$plan" ] || { echo "== skip $tag: missing plan $plan =="; return 0; }
-  local render_dir=$ST/attack_renders/r4_arms/$tag/slider_3.0/filter_12.0/seed_42
+  local render_dir=$ST/attack_renders/c195/r4_$tag/slider_3.0/filter_12.0/seed_42
   mkdir -p "$render_dir"
   echo "==== arm $tag start $(date -Is) ===="
   echo "-- [1/2] render --"
@@ -33,11 +33,11 @@ run_arm() {
   echo "-- [2/2] eval --"
   LD_LIBRARY_PATH=$ENV_EVAL/lib:${LD_LIBRARY_PATH:-} PYTHONPATH=$AXB:$ST \
   "$PY_EVAL" evaluate_attacks.py \
-    --render-file "$renders" --backend local-llava --model llava-1.5-7b --log_dir ./log_llava \
+    --render-file "$renders" --backend local-llava --model llava-1.5-7b --run-id c195/r4_$tag \
     || { echo "eval failed tag=$tag"; return 1; }
   echo "==== arm $tag done $(date -Is) ===="
 }
-run_arm tuning_fused_rank      "$PLAN_DIR/tuning_fused_rank.json"
-run_arm tuning_multi_signal    "$PLAN_DIR/tuning_multi_signal.json"
-run_arm tuning_constrain_topk  "$PLAN_DIR/tuning_constrain_topk.json"
+run_arm tuning_fused_rank      "$PLAN_DIR/r4_tuning_fused_rank.json"
+run_arm tuning_multi_signal    "$PLAN_DIR/r4_tuning_multi_signal.json"
+run_arm tuning_constrain_topk  "$PLAN_DIR/r4_tuning_constrain_topk.json"
 echo "RENDER_ALLDONE $(date -Is)"

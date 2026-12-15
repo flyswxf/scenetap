@@ -7,7 +7,7 @@
 set -uo pipefail
 ST=/mnt/data/wangyufei/scenetap
 PY=$HOME/miniconda3/envs/render-textdiffuser2/bin/python
-PLAN=$ST/attack_plans/st195/r3/heldout_rank.json
+PLAN=$ST/attack_plans/c195/r3_heldout_rank.json
 HO=$(tr -d '\n' < $ST/attention_out/r3/heldout_qids.txt)
 WH=$ST/attention_out/r3/heldout/probe_weights.json
 TARGET=$(tr ',' '\n' <<< "$HO" | grep -c .)
@@ -25,7 +25,7 @@ for i in $(seq 1 $MAX_ROUNDS); do
   echo "[round $i] before=$n target=$TARGET $(date -Is)"
   [ "$n" -ge "$TARGET" ] && { echo "[done] reached $n"; exit 0; }
   "$PY" -u plan_attacks_weighted.py --mode rank --variant P2_target \
-    --base-plan-file attack_plans/st195/plans_colorvalid_rl.json \
+    --base-plan-file attack_plans/c195/baseline_colorvalid_rl.json \
     --question-file ./tables/typo_base/color_r0_questions.json \
     --output-file "$PLAN" --dataset-tag typo_base_color_r3_heldout_rank \
     --question-ids "$HO" --planner-model ecnu-plus \

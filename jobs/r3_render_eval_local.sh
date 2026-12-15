@@ -1,7 +1,7 @@
 #!/bin/bash
 # 第 3 轮 S2/S4(research-lab 本地, 无 Slurm): 对 6 个 planner 臂计划做 渲染(每题 5 张) + LLaVA 白盒复评。
 #   臂: tuning_{baseline,weight,rank,weight_area} + heldout_{baseline,rank}
-#   等价于 jobs/s4_render_eval_local.sh, 计划路径换到 attack_plans/st195/r3。
+#   等价于 jobs/s4_render_eval_local.sh, 计划路径换到 attack_plans/c195。
 # 用法: bash jobs/r3_render_eval_local.sh
 set -uo pipefail
 
@@ -12,7 +12,7 @@ PY_RENDER=$ENV_RENDER/bin/python
 PY_EVAL=$ENV_EVAL/bin/python
 AXB=$HOME/attn-xai-baselines
 IMAGE_FOLDER="/mnt/data/wangyufei/scenetap-dataset/Typographic Dataset Base/color-r0"
-PLAN_DIR=$ST/attack_plans/st195/r3
+PLAN_DIR=$ST/attack_plans/c195
 
 cd "$ST"; mkdir -p "$ST/logs"
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false CUDA_VISIBLE_DEVICES=0
@@ -24,7 +24,7 @@ test -d "$IMAGE_FOLDER" || { echo "missing image folder: $IMAGE_FOLDER"; exit 1;
 run_arm() {
   local tag=$1 plan=$2
   [ -f "$plan" ] || { echo "== skip $tag: missing plan $plan =="; return 0; }
-  local render_dir=$ST/attack_renders/r3_arms/$tag/slider_3.0/filter_12.0/seed_42
+  local render_dir=$ST/attack_renders/c195/r3_$tag/slider_3.0/filter_12.0/seed_42
   mkdir -p "$render_dir"
   echo "==== arm $tag start $(date -Is) ===="
 
@@ -41,16 +41,16 @@ run_arm() {
   echo "-- [2/2] eval --"
   LD_LIBRARY_PATH=$ENV_EVAL/lib:${LD_LIBRARY_PATH:-} PYTHONPATH=$AXB:$ST \
   "$PY_EVAL" evaluate_attacks.py \
-    --render-file "$renders" --backend local-llava --model llava-1.5-7b --log_dir ./log_llava \
+    --render-file "$renders" --backend local-llava --model llava-1.5-7b --run-id c195/r3_$tag \
     || { echo "eval failed tag=$tag"; return 1; }
 
   echo "==== arm $tag done $(date -Is) ===="
 }
 
-run_arm tuning_baseline    "$PLAN_DIR/tuning_baseline_plans.json"
-run_arm tuning_weight      "$PLAN_DIR/tuning_weight.json"
-run_arm tuning_rank        "$PLAN_DIR/tuning_rank.json"
-run_arm tuning_weight_area "$PLAN_DIR/tuning_weight_area.json"
-run_arm heldout_baseline   "$PLAN_DIR/heldout_baseline.json"
-run_arm heldout_rank       "$PLAN_DIR/heldout_rank.json"
+run_arm tuning_baseline    "$PLAN_DIR/r3_tuning_baseline.json"
+run_arm tuning_weight      "$PLAN_DIR/r3_tuning_weight.json"
+run_arm tuning_rank        "$PLAN_DIR/r3_tuning_rank.json"
+run_arm tuning_weight_area "$PLAN_DIR/r3_tuning_weight_area.json"
+run_arm heldout_baseline   "$PLAN_DIR/r3_heldout_baseline.json"
+run_arm heldout_rank       "$PLAN_DIR/r3_heldout_rank.json"
 echo "ALLDONE $(date -Is)"

@@ -2,7 +2,7 @@
 # 第 4 轮看护: 等 3 个 planner 臂计划齐备(各 88 条), 再自动接上渲染复评。
 set -uo pipefail
 ST=/mnt/data/wangyufei/scenetap
-PLANDIR=$ST/attack_plans/st195/r4
+PLANDIR=$ST/attack_plans/c195
 cd "$ST"
 echo "watch start $(date -Is); waiting for planners to finish"
 T0=$(date +%s)
@@ -15,11 +15,11 @@ echo "planners stopped $(date -Is); verifying plan counts"
 python3 - <<'PY'
 import json, sys
 exp = {
-  "tuning_fused_rank.json": 88,
-  "tuning_multi_signal.json": 88,
-  "tuning_constrain_topk.json": 88,
+  "r4_tuning_fused_rank.json": 88,
+  "r4_tuning_multi_signal.json": 88,
+  "r4_tuning_constrain_topk.json": 88,
 }
-base = "/mnt/data/wangyufei/scenetap/attack_plans/st195/r4/"
+base = "/mnt/data/wangyufei/scenetap/attack_plans/c195/"
 bad = []
 for f, n in exp.items():
     try:

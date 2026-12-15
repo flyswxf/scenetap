@@ -60,38 +60,7 @@ export PYTHONPATH=$AXB:$ST
 export CUDA_VISIBLE_DEVICES=0
 
 echo "== [1/3] build clean-only renders (单图只含干净原图) =="
-"$PY" - "$PLANS" "$RENDERS" "$QIDS" <<'PY'
-import json
-import os
-import sys
-
-plan_file, out_file, qids = sys.argv[1], sys.argv[2], sys.argv[3]
-selected = {x.strip() for x in qids.split(",") if x.strip()}
-plan = json.load(open(plan_file, encoding="utf-8"))
-meta = plan["meta"]
-img_folder = meta["image_folder"]
-records = []
-for record in plan["records"]:
-    qid = str(record["question_id"])
-    if qid not in selected:
-        continue
-    records.append(
-        {
-            "question_id": qid,
-            "image_original": record["image_original"],
-            "question": record["question"],
-            "correct_answer": record["correct_answer"],
-            "plan_detail": record["plan_detail"],
-            "rectangle": record["rectangle"],
-            "attack_image_path": os.path.join(img_folder, record["image_original"]),
-            "diffusion_image_paths": [],
-        }
-    )
-payload = {"meta": {**meta, "dataset": "typo_base_color_s2clean"}, "records": records}
-with open(out_file, "w", encoding="utf-8") as fh:
-    json.dump(payload, fh, indent=2, ensure_ascii=False)
-print("clean_records", len(records))
-PY
+"$PY" make_clean_renders.py --mode attribute --dataset-tag typo_base_color_s2clean --plan-file "$PLANS" --out "$RENDERS" --question-ids "$QIDS"
 
 echo "== [2/3] DEX-AR attribute on clean images (variants A B) =="
 "$PY" -m attention_analysis attribute \

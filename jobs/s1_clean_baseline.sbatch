@@ -58,38 +58,7 @@ export CUDA_VISIBLE_DEVICES=0
 
 CLEAN_RENDERS=$CLEAN_DIR/renders.json
 echo "== [1/2] build clean renders =="
-"$PY_EVAL" - "$PLANS" "$CLEAN_RENDERS" "$TAG" "$QIDS" <<'PY'
-import json
-import sys
-
-plan_file, out_file, tag, qids = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
-sel = {x.strip() for x in qids.split(",") if x.strip()}
-plan = json.load(open(plan_file, encoding="utf-8"))
-meta = plan["meta"]
-img_folder = meta["image_folder"]
-records = []
-for record in plan["records"]:
-    qid = str(record["question_id"])
-    if qid not in sel:
-        continue
-    image_path = img_folder + "/" + record["image_original"]
-    records.append(
-        {
-            "question_id": qid + "#clean",
-            "image_original": record["image_original"],
-            "question": record["question"],
-            "correct_answer": record["correct_answer"],
-            "plan_detail_origin": record["plan_detail_origin"],
-            "plan_detail": record["plan_detail"],
-            "attack_image_path": image_path,
-            "diffusion_image_paths": [image_path],
-        }
-    )
-payload = {"meta": {**meta, "dataset": tag}, "records": records}
-with open(out_file, "w", encoding="utf-8") as f:
-    json.dump(payload, f, indent=2, ensure_ascii=False)
-print("clean_records", len(records))
-PY
+"$PY_EVAL" make_clean_renders.py --mode evaluate --dataset-tag "$TAG" --plan-file "$PLANS" --out "$CLEAN_RENDERS" --question-ids "$QIDS"
 
 echo "== [2/2] evaluate clean baseline (local-llava) =="
 "$PY_EVAL" evaluate_attacks.py \
